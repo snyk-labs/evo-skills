@@ -9,6 +9,8 @@ An agent that opens this repository reads [AGENTS.md](AGENTS.md) first, then the
 | Skill | What it does |
 |-------|--------------|
 | [`snyk-evo-code-scan`](skills/snyk-evo-code-scan/SKILL.md) | Runs an Evo agentic code security scan (`snyk rift test --experimental`) on a local project. Installs the Snyk CLI when it is missing, authenticates with a browser login or an API token, and reports whether the scan found vulnerabilities, found none, or failed. |
+| [`evo-explore`](skills/evo-explore/SKILL.md) | Onboarding for the Snyk Evo MCP connector. Shows what data the server exposes and what can be asked of it, using your own tenant. Read-only. |
+| [`evo-posture-report`](skills/evo-posture-report/SKILL.md) | Builds an overview of your AI security posture in Evo (inventory, issues and risk across machines, models, skills, MCP servers and policies) from the Evo MCP server. |
 
 ## What a scan needs
 
