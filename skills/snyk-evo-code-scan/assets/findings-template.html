@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>{{title}}</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;900&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: single dark column, 1200px max. Leadership summary (hero, KPI strip, three charts, risk cards, next steps), then a technical appendix (dedupe funnel, filterable risk register, method). Snyk 2026 brand: ink canvas, purple hero hue. */
+:root {
+  color-scheme: dark;
+  --ink: #0B0613;
+  --panel: #14091F;
+  --glass: rgba(255,255,255,0.04);
+  --line: rgba(255,255,255,0.12);
+  --line-soft: rgba(255,255,255,0.07);
+  --fg: #FFFFFF;
+  --fg-2: #CACACA;
+  --fg-3: #9A93A8;
+  --purple: #6F00DD;
+  --csa: #A36BFF;
+  --infra: #2FA7C9;
+  --both: #E04F9E;
+  --sast: #E0703A;
+  --neutral: #4A4258;
+  --crit: #FE9104;
+  --high: #F3552E;
+  --med: #FF00FF;
+  --low: #6F00DD;
+  --grad-fire: linear-gradient(90deg, #6F00DD 0%, #FF00FF 35%, #F3552E 68%, #FE9104 100%);
+  --sans: "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+}
+* { box-sizing: border-box; }
+html { background: var(--ink); }
+body { background: var(--ink); color: var(--fg); font-family: var(--sans); font-size: 16px; line-height: 1.55; -webkit-font-smoothing: antialiased; }
+.wrap { max-width: 1200px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+h1, h2, h3 { text-wrap: balance; margin: 0; letter-spacing: -0.025em; }
+p { margin: 0; }
+.eyebrow { font-family: var(--mono); font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--fg-3); }
+.grad { background: var(--grad-fire); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.num { font-variant-numeric: tabular-nums; }
+a { color: var(--csa); }
+:focus-visible { outline: 2px solid var(--csa); outline-offset: 2px; border-radius: 4px; }
+
+/* hero */
+.hero { position: relative; overflow: hidden; margin-top: calc(-1 * env(safe-area-inset-top, 0px)); padding-top: calc(env(safe-area-inset-top, 0px) + 72px); padding-bottom: 64px; border-bottom: 1px solid var(--line-soft); }
+.hero::after { content: ""; position: absolute; right: -120px; bottom: -160px; width: 640px; height: 480px; pointer-events: none;
+  background-image: radial-gradient(circle, rgba(163,107,255,0.55) 1.6px, transparent 2px); background-size: 14px 14px;
+  -webkit-mask-image: radial-gradient(ellipse at 70% 80%, #000 0%, rgba(0,0,0,0.6) 35%, transparent 70%); mask-image: radial-gradient(ellipse at 70% 80%, #000 0%, rgba(0,0,0,0.6) 35%, transparent 70%); }
+.hero .wrap { position: relative; z-index: 1; display: grid; gap: 20px; }
+.hero h1 { font-size: clamp(36px, 6vw, 72px); font-weight: 700; line-height: 1.02; max-width: 15ch; }
+.hero .lede { font-size: clamp(17px, 1.6vw, 20px); color: var(--fg-2); max-width: 62ch; }
+.scan-meta { display: flex; flex-wrap: wrap; gap: 8px 20px; font-family: var(--mono); font-size: 12.5px; color: var(--fg-3); }
+.scan-meta b { color: var(--fg-2); font-weight: 500; }
+
+section { padding-block: 72px; border-bottom: 1px solid var(--line-soft); }
+.sec-head { display: grid; gap: 10px; margin-bottom: 32px; max-width: 760px; }
+.sec-head h2 { font-size: clamp(26px, 3vw, 38px); font-weight: 600; line-height: 1.1; }
+.sec-head p { color: var(--fg-2); }
+
+/* KPIs */
+.kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+.kpi { background: var(--glass); border: 1px solid var(--line); border-radius: 16px; padding: 24px; display: grid; gap: 8px; align-content: start; }
+.kpi .big { font-size: clamp(40px, 4.6vw, 60px); font-weight: 700; line-height: 1; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.kpi .big small { font-size: 0.45em; font-weight: 500; color: var(--fg-3); letter-spacing: 0; }
+.kpi .lbl { font-weight: 600; font-size: 15px; }
+.kpi .sub { font-size: 13.5px; color: var(--fg-3); }
+.kpi.hero-kpi { background: linear-gradient(160deg, rgba(111,0,221,0.35), rgba(111,0,221,0.06) 60%); border-color: rgba(163,107,255,0.45); }
+
+/* charts */
+.chart-card { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 28px; display: grid; gap: 18px; min-width: 0; }
+.chart-card h3 { font-size: 20px; font-weight: 600; }
+.chart-card .cap { color: var(--fg-3); font-size: 14px; }
+.legend { display: flex; flex-wrap: wrap; gap: 8px 20px; font-size: 13.5px; color: var(--fg-2); }
+.legend span { display: inline-flex; align-items: center; gap: 8px; }
+.sw { width: 12px; height: 12px; border-radius: 3px; display: inline-block; flex: none; }
+.svgbox { width: 100%; overflow-x: auto; }
+.svgbox svg { display: block; width: 100%; height: auto; min-width: 520px; }
+.svgbox text { font-family: var(--sans); }
+.seg { cursor: default; transition: opacity 120ms var(--ease); }
+.svgbox:hover .seg { opacity: 0.55; }
+.svgbox .seg:hover, .svgbox .seg:focus { opacity: 1; outline: none; }
+.two { display: grid; grid-template-columns: 1fr; gap: 20px; }
+.tip { position: fixed; z-index: 50; pointer-events: none; background: #1E1230; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; font-size: 13px; color: var(--fg); max-width: 300px; box-shadow: 0 8px 30px rgba(0,0,0,0.5); }
+.tip b { display: block; margin-bottom: 2px; }
+.tip span { color: var(--fg-2); }
+
+/* proof cards */
+.proofs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.proof { background: var(--glass); border: 1px solid var(--line); border-radius: 16px; padding: 26px; display: grid; gap: 14px; align-content: start; min-width: 0; }
+.proof h3 { font-size: 21px; font-weight: 600; line-height: 1.2; }
+.proof p { color: var(--fg-2); font-size: 15px; }
+.vs { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.vs > div { border-radius: 10px; padding: 12px 14px; font-size: 13.5px; display: grid; gap: 4px; align-content: start; min-width: 0; }
+.vs .who { font-family: var(--mono); font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; }
+.vs .r { background: rgba(163,107,255,0.10); border: 1px solid rgba(163,107,255,0.35); }
+.vs .r .who { color: var(--csa); }
+.vs .s { background: rgba(255,255,255,0.03); border: 1px solid var(--line); }
+.vs .s .who { color: var(--sast); }
+.vs .s.none { color: var(--fg-3); }
+code, .path { font-family: var(--mono); font-size: 0.88em; color: var(--fg-2); word-break: break-word; }
+
+/* pills */
+.pill { display: inline-flex; align-items: center; gap: 6px; font-family: var(--mono); font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; border-radius: 999px; padding: 3px 9px; border: 1px solid currentColor; white-space: nowrap; }
+.pill::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.sev-critical { color: var(--crit); } .sev-high { color: var(--high); } .sev-medium { color: var(--med); } .sev-low { color: var(--fg-2); }
+.m-csa { color: var(--csa); } .m-iac { color: var(--infra); } .m-deeper { color: #D3B4FF; } .m-overlap { color: var(--both); }
+
+/* advantages */
+.adv { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+.adv > div { border-top: 2px solid var(--purple); padding-top: 16px; display: grid; gap: 8px; align-content: start; }
+.adv h3 { font-size: 18px; font-weight: 600; }
+.adv p { color: var(--fg-2); font-size: 14.5px; }
+
+/* ledger */
+.filters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+.chip { font: 500 13.5px var(--sans); color: var(--fg-2); background: transparent; border: 1px solid var(--line); border-radius: 999px; padding: 7px 14px; cursor: pointer; transition: background 120ms var(--ease), color 120ms var(--ease); }
+.chip:hover { background: rgba(255,255,255,0.06); color: var(--fg); }
+.chip[aria-pressed="true"] { background: var(--fg); color: var(--ink); border-color: var(--fg); }
+.chip .n { font-variant-numeric: tabular-nums; opacity: 0.7; margin-left: 4px; }
+.tablebox { overflow-x: auto; border: 1px solid var(--line); border-radius: 16px; background: var(--panel); }
+table { width: 100%; border-collapse: collapse; font-size: 14px; min-width: 760px; }
+th { text-align: left; font: 500 11.5px var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--fg-3); padding: 14px 16px; border-bottom: 1px solid var(--line); }
+td { padding: 14px 16px; border-bottom: 1px solid var(--line-soft); vertical-align: top; }
+tr.row { cursor: pointer; }
+tr.row:hover td { background: rgba(255,255,255,0.03); }
+tr.row td:first-child { font-weight: 500; }
+tr.detail td { background: rgba(111,0,221,0.07); color: var(--fg-2); font-size: 14px; }
+tr.detail .dgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+tr.detail h4 { margin: 0 0 6px; font: 500 11.5px var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--fg-3); }
+.caret { display: inline-block; width: 14px; color: var(--fg-3); transition: transform 120ms var(--ease); }
+tr.row[aria-expanded="true"] .caret { transform: rotate(90deg); }
+
+/* snyk-only */
+.sonly { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
+.sonly > div { border: 1px solid var(--line); border-radius: 12px; padding: 16px; display: grid; gap: 6px; align-content: start; min-width: 0; }
+.sonly .c { font-size: 30px; font-weight: 700; color: var(--sast); font-variant-numeric: tabular-nums; line-height: 1; }
+.sonly .t { font-weight: 600; font-size: 14.5px; }
+.sonly .d { color: var(--fg-3); font-size: 13px; }
+
+.method { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 40px; color: var(--fg-2); font-size: 14.5px; }
+.method li { margin-bottom: 8px; }
+.method ul { margin: 0; padding-left: 18px; }
+footer { padding-block: 40px; color: var(--fg-3); font-size: 13px; }
+
+@media (max-width: 960px) {
+  .kpis, .adv { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .sonly { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .proofs, .method { grid-template-columns: 1fr; }
+}
+@media (max-width: 560px) {
+  .kpis, .adv, .sonly { grid-template-columns: 1fr; }
+  .vs, tr.detail .dgrid { grid-template-columns: 1fr; }
+  section { padding-block: 52px; }
+  .chart-card { padding: 18px; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+.draft { background: #5A1E1E; color: #FFD7D7; font: 500 13px var(--mono); text-align: center; padding: 8px 16px; }
+.sonly .c { overflow-wrap: anywhere; }
+.honest { margin-top: 18px; color: var(--fg-2); font-size: 14.5px; max-width: 760px; }
+.svgbox svg { min-width: 0; }
+@media (max-width: 820px) { table { min-width: 0; } th, td { padding: 12px 10px; } }
+@media (max-width: 560px) {
+  thead { display: none; }
+  table, tbody { display: block; }
+  tr.row { display: flex; flex-wrap: wrap; gap: 8px; padding: 14px 14px; border-bottom: 1px solid var(--line-soft); }
+  tr.row td { padding: 0; border: 0; }
+  tr.row td:first-child { flex-basis: 100%; }
+  tr.row:hover td { background: transparent; }
+  tr.detail { display: block; } tr.detail[hidden] { display: none; } tr.detail td { display: block; }
+}
+
+/* findings report additions. Severity follows the Snyk Brand Gradient, hottest = most severe: critical amber, high orange-red, medium hot pink, low purple. Low purple is under 3:1 on the surface, so low severity text uses --fg-2 and every bar carries its count. */
+.pill { color: var(--fg-2); }
+.pill.sev-critical::before { background: var(--crit); } .pill.sev-high::before { background: var(--high); }
+.pill.sev-medium::before { background: var(--med); } .pill.sev-low::before { background: var(--low); }
+.pill.sev-critical { border-color: var(--crit); } .pill.sev-high { border-color: var(--high); } .pill.sev-medium { border-color: var(--med); } .pill.sev-low { border-color: var(--low); }
+.pill.src-both::before { background: var(--both); } .pill.src-csa::before { background: var(--csa); } .pill.src-snyk-code::before { background: var(--sast); }
+.pill.src-both { border-color: var(--both); } .pill.src-csa { border-color: var(--csa); } .pill.src-snyk-code { border-color: var(--sast); }
+.pills { display: flex; flex-wrap: wrap; gap: 6px; }
+.divider { padding-block: 56px 8px; border-bottom: 0; }
+.divider .wrap { display: grid; gap: 10px; }
+.divider h2 { font-size: clamp(28px, 3.4vw, 44px); font-weight: 700; }
+.divider p { color: var(--fg-2); max-width: 70ch; }
+.risks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.risk { background: var(--glass); border: 1px solid var(--line); border-radius: 16px; padding: 24px; display: grid; gap: 12px; align-content: start; min-width: 0; }
+.risk h3 { font-size: 20px; font-weight: 600; line-height: 1.25; }
+.risk p { color: var(--fg-2); font-size: 15px; }
+.risk .where { font-family: var(--mono); font-size: 12.5px; color: var(--fg-3); overflow-wrap: anywhere; }
+.steps { display: grid; gap: 14px; counter-reset: step; }
+.steps > div { display: grid; grid-template-columns: 40px 1fr; gap: 14px; align-items: start; }
+.steps > div::before { counter-increment: step; content: counter(step); width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--purple); display: grid; place-items: center; font: 600 14px var(--mono); color: var(--fg); }
+.steps h3 { font-size: 17px; font-weight: 600; margin-bottom: 4px; }
+.steps p { color: var(--fg-2); font-size: 15px; }
+.funnel { width: 100%; border-collapse: collapse; min-width: 0; font-size: 15px; }
+.funnel td { padding: 12px 16px; border-bottom: 1px solid var(--line-soft); }
+.funnel td.n { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; white-space: nowrap; }
+.funnel tr.sub td:first-child { padding-left: 34px; color: var(--fg-2); }
+.funnel tr.total td { font-weight: 700; border-top: 1px solid var(--line); font-size: 17px; }
+.funnel tr.head td { color: var(--fg-3); font: 500 11.5px var(--mono); letter-spacing: 0.08em; text-transform: uppercase; }
+.controls { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; margin-bottom: 14px; }
+.controls .filters { margin: 0; }
+.controls select, .controls input { font: 400 14px var(--sans); color: var(--fg); background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; min-width: 0; }
+.controls input { flex: 1 1 220px; }
+.btn { font: 500 13.5px var(--sans); color: var(--fg); background: transparent; border: 1px solid var(--line); border-radius: 10px; padding: 8px 14px; cursor: pointer; }
+.btn:hover { background: rgba(255,255,255,0.06); }
+.shown { color: var(--fg-3); font-size: 13.5px; margin-bottom: 10px; }
+tr.detail ul { margin: 4px 0 0; padding-left: 18px; }
+tr.detail li { margin-bottom: 4px; }
+tr.detail .sastmsg { color: var(--fg-3); font-size: 13px; }
+td.ref { font-family: var(--mono); font-size: 12.5px; color: var(--fg-3); white-space: nowrap; }
+@media (max-width: 960px) { .risks { grid-template-columns: 1fr; } }
+@media (max-width: 820px) { table.reg { min-width: 0; } table.reg th:nth-child(4), table.reg tr.row td:nth-child(4) { display: none; } }
+@media (max-width: 560px) {
+  table.reg thead { display: none; }
+  table.reg, table.reg tbody { display: block; }
+  table.reg tr.row { display: flex; flex-wrap: wrap; gap: 8px; padding: 14px; border-bottom: 1px solid var(--line-soft); }
+  table.reg tr.row td { padding: 0; border: 0; }
+  table.reg tr.row td:nth-child(2) { flex-basis: 100%; order: -1; }
+  table.reg tr.detail { display: block; } table.reg tr.detail[hidden] { display: none; } table.reg tr.detail td { display: block; }
+  .funnel td { padding: 10px 8px; } .funnel tr.sub td:first-child { padding-left: 20px; }
+}
+table.reg.solo th:nth-child(5), table.reg.solo tr.row td:nth-child(5) { display: none; }
+</style>
+</head>
+<body>
+{{draft_banner}}
+<header class="hero">
+  <div class="wrap">
+    <div class="eyebrow">{{eyebrow}}</div>
+    <h1>{{h1}}</h1>
+    <p class="lede">{{lede}}</p>
+    <div class="scan-meta">{{scan_meta}}</div>
+  </div>
+</header>
+
+<main>
+<section>
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="eyebrow">Summary for leadership</div>
+      <h2>{{kpi_heading}}</h2>
+    </div>
+    <div class="kpis">{{kpis}}</div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="eyebrow">Where the risk is</div>
+      <h2>{{risk_heading}}</h2>
+      <p>{{risk_lede}}</p>
+    </div>
+    <div class="two">
+      <div class="chart-card">
+        <h3>Risks by severity</h3>
+        <div class="legend" id="legSev"></div>
+        <div class="svgbox" id="chartSev"></div>
+        <p class="cap">{{capSev}}</p>
+      </div>
+      <div class="chart-card">
+        <h3>Risks by category</h3>
+        <div class="legend" id="legCat"></div>
+        <div class="svgbox" id="chartCat"></div>
+        <p class="cap">{{capCat}}</p>
+      </div>
+      <div class="chart-card">
+        <h3>Hotspots: files with the most risks</h3>
+        <div class="legend" id="legHot"></div>
+        <div class="svgbox" id="chartHot"></div>
+        <p class="cap">{{capHot}}</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+{{top_section}}
+
+{{actions_section}}
+
+<section class="divider">
+  <div class="wrap">
+    <div class="eyebrow">Technical appendix</div>
+    <h2>For the security team</h2>
+    <p>How the results were deduplicated, every distinct risk with its evidence and fix, and how this report was built. Use the register to triage, assign and export.</p>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="eyebrow">Deduplication</div>
+      <h2>{{funnel_heading}}</h2>
+      <p>{{funnel_lede}}</p>
+    </div>
+    <div class="tablebox"><table class="funnel"><tbody>{{funnel}}</tbody></table></div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="eyebrow">Risk register</div>
+      <h2>{{register_heading}}</h2>
+      <p>Select a row for the full description, exploit walkthrough where the scan gave one, fix plan, and every location. Filters are remembered in this browser.</p>
+    </div>
+    <div class="controls">
+      <div class="filters" id="fSev" role="group" aria-label="Filter by severity"></div>
+      <div class="filters" id="fSrc" role="group" aria-label="Filter by scanner"></div>
+    </div>
+    <div class="controls">
+      <select id="fCls" aria-label="Filter by category"></select>
+      <input id="fText" type="search" placeholder="Search title, file, rule or CWE" aria-label="Search the register">
+      <button class="btn" type="button" id="dlCsv">Download CSV</button>
+      <button class="btn" type="button" id="dlJson">Download JSON</button>
+    </div>
+    <div class="shown" id="shown" aria-live="polite"></div>
+    <div class="tablebox">
+      <table class="reg {{reg_class}}">
+        <thead><tr><th>Ref</th><th>Risk</th><th>Severity</th><th>Category</th><th>Found by</th></tr></thead>
+        <tbody id="register"></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="eyebrow">Method</div>
+      <h2>How this report was built</h2>
+    </div>
+    <div class="method">{{method}}</div>
+  </div>
+</section>
+</main>
+<footer><div class="wrap">{{footer}}</div></footer>
+
+<div class="tip" id="tip" hidden></div>
+
+<script>
+const DATA = __DATA__;
+const S = DATA.stats, ISSUES = DATA.issues, COMBINED = S.mode === 'combined';
+const C = { csa: '#A36BFF', both: '#E04F9E', sast: '#E0703A', fg: '#FFFFFF', fg2: '#CACACA', fg3: '#9A93A8', grid: 'rgba(255,255,255,0.08)', ink: '#0B0613' };
+const SEV = { critical: '#FE9104', high: '#F3552E', medium: '#FF00FF', low: '#6F00DD' };
+const SEVS = ['critical', 'high', 'medium', 'low'];
+const SRC = [['both', C.both, 'Both scanners'], ['csa', C.csa, 'CSA only'], ['snyk-code', C.sast, 'Snyk Code only']];
+const SRC_LABEL = { both: 'Both', csa: 'CSA', 'snyk-code': 'Snyk Code' };
+const NS = 'http://www.w3.org/2000/svg';
+const tip = document.getElementById('tip');
+const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+const plural = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
+const srcOf = i => i.sources.length > 1 ? 'both' : i.sources[0];
+function el(tag, attrs, parent) { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; }
+function txt(tag, text, cls) { const e = document.createElement(tag); if (cls) e.className = cls; e.textContent = text; return e; }
+function showTip(e, title, body) { tip.innerHTML = '<b></b><span></span>'; tip.firstChild.textContent = title; tip.lastChild.textContent = body; tip.hidden = false; moveTip(e); }
+function moveTip(e) { const x = e.clientX ?? 10, y = e.clientY ?? 10; const w = tip.offsetWidth || 300; tip.style.left = Math.max(8, Math.min(x + 14, window.innerWidth - w - 12)) + 'px'; tip.style.top = (y + 16) + 'px'; }
+function hideTip() { tip.hidden = true; }
+function bindTip(node, title, body) { node.setAttribute('tabindex', '0'); node.setAttribute('class', 'seg'); node.setAttribute('aria-label', title + ': ' + body);
+  node.addEventListener('mouseenter', e => showTip(e, title, body)); node.addEventListener('mousemove', moveTip); node.addEventListener('mouseleave', hideTip);
+  node.addEventListener('focus', () => { const r = node.getBoundingClientRect(); showTip({ clientX: r.left, clientY: r.top }, title, body); }); node.addEventListener('blur', hideTip); }
+function legend(id, items) { const L = document.getElementById(id); L.innerHTML = ''; items.forEach(([c, t]) => { const s = document.createElement('span'); const sw = document.createElement('i'); sw.className = 'sw'; sw.style.background = c; s.appendChild(sw); s.appendChild(document.createTextNode(t)); L.appendChild(s); }); }
+function niceMax(v) { const steps = [1, 2, 5, 10, 20, 25, 50, 100, 200, 250, 500, 1000]; const s = steps.find(s => s * 5 >= v) || Math.ceil(v / 5); return { max: Math.ceil(v / s) * s || s, step: s }; }
+function boxWidth(id) { const b = document.getElementById(id); return Math.max(300, Math.round((b && b.clientWidth) || 1000)); }
+function inkFor(hex) { const n = parseInt(hex.slice(1), 16), r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255; const L = [r, g, b].map(v => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }); return (0.2126 * L[0] + 0.7152 * L[1] + 0.0722 * L[2]) > 0.3 ? C.ink : '#FFFFFF'; }
+function shorten(s, n) { return s.length <= n ? s : '…' + s.slice(s.length - n + 1); }
+
+// One horizontal stacked-bar renderer for every chart: thin bars, 2px surface gaps, 4px rounded data end.
+function hbar(id, rows, opt) {
+  const box = document.getElementById(id); box.innerHTML = '';
+  const W = boxWidth(id), narrow = W < 560;
+  const labW = opt.labW || 150;
+  const padL = narrow ? 4 : labW, padR = 44, barH = narrow ? 22 : 26, labH = narrow ? 20 : 0, gap = narrow ? 12 : 14, top = 6;
+  const tot = r => r.segs.reduce((a, s) => a + s.v, 0);
+  const { max, step } = niceMax(Math.max(1, ...rows.map(tot)));
+  const H = top + rows.length * (barH + labH + gap) + 26;
+  const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, width: W, height: H, role: 'img', 'aria-label': opt.aria }, box);
+  const x = v => padL + (v / max) * (W - padL - padR);
+  for (let t = 0; t <= max; t += step) { el('line', { x1: x(t), x2: x(t), y1: 0, y2: H - 24, stroke: C.grid }, svg); const tx = el('text', { x: x(t), y: H - 6, fill: C.fg3, 'font-size': 13, 'text-anchor': 'middle' }, svg); tx.textContent = t; }
+  rows.forEach((r, i) => {
+    const y = top + i * (barH + labH + gap) + labH;
+    const label = narrow ? shorten(r.label, Math.floor(W / 7.5)) : shorten(r.label, Math.floor(labW / 7.6));
+    const lab = el('text', narrow ? { x: padL, y: y - 6, fill: C.fg, 'font-size': 13.5 } : { x: padL - 12, y: y + barH / 2 + 5, fill: C.fg, 'font-size': 14, 'text-anchor': 'end' }, svg); lab.textContent = label;
+    if (label !== r.label) { const t = el('title', {}, lab); t.textContent = r.label; }
+    const segs = r.segs.filter(s => s.v > 0); let acc = 0;
+    segs.forEach((s, j) => {
+      const last = j === segs.length - 1;
+      const x0 = x(acc) + (j ? 1 : 0), x1 = x(acc + s.v) - (last ? 0 : 1);
+      const g = el('g', {}, svg);
+      el('rect', { x: x0, y, width: Math.max(1, x1 - x0), height: barH, rx: last ? 4 : 0, fill: s.c }, g);
+      if (last && segs.length > 1) el('rect', { x: x0, y, width: Math.min(6, x1 - x0), height: barH, fill: s.c }, g);
+      if (x1 - x0 > 22) { const tx = el('text', { x: (x0 + x1) / 2, y: y + barH / 2 + 5, fill: inkFor(s.c), 'font-size': 13, 'font-weight': 600, 'text-anchor': 'middle' }, g); tx.textContent = s.v; }
+      bindTip(g, s.t, s.d);
+      acc += s.v;
+    });
+    const tt = el('text', { x: x(tot(r)) + 8, y: y + barH / 2 + 5, fill: C.fg2, 'font-size': 13.5 }, svg); tt.textContent = tot(r);
+  });
+}
+function titlesFor(pred) { const t = ISSUES.filter(pred).map(i => i.ref + ' ' + i.title); return t.slice(0, 3).join(' · ') + (t.length > 3 ? ` · +${t.length - 3} more` : ''); }
+
+function chartSev() {
+  const rows = SEVS.map(s => ({ label: cap(s), segs: COMBINED
+    ? SRC.map(([k, c, n]) => ({ v: (S.sev_source[s] || {})[k] || 0, c, t: `${cap(s)}: ${(S.sev_source[s] || {})[k] || 0} ${n.toLowerCase()}`, d: titlesFor(i => i.sev === s && srcOf(i) === k) }))
+    : [{ v: S.sev[s], c: SEV[s], t: `${cap(s)}: ${plural(S.sev[s], 'risk')}`, d: titlesFor(i => i.sev === s) }] }));
+  if (COMBINED) legend('legSev', SRC.map(([, c, n]) => [c, n])); else document.getElementById('legSev').hidden = true;
+  hbar('chartSev', rows, { labW: 110, aria: 'Distinct risks by severity' });
+}
+function chartCat() {
+  const src = COMBINED ? S.by_cls_source : S.by_cls_sev;
+  const rows = Object.entries(src).map(([k, v]) => ({ k, v, t: Object.values(v).reduce((a, b) => a + b, 0) })).sort((a, b) => b.t - a.t || a.k.localeCompare(b.k)).map(r => ({ label: r.k, segs: COMBINED
+    ? SRC.map(([k, c, n]) => ({ v: r.v[k] || 0, c, t: `${r.k}: ${r.v[k] || 0} ${n.toLowerCase()}`, d: titlesFor(i => i.cls === r.k && srcOf(i) === k) }))
+    : SEVS.map(s => ({ v: r.v[s] || 0, c: SEV[s], t: `${r.k}: ${r.v[s] || 0} ${s}`, d: titlesFor(i => i.cls === r.k && i.sev === s) })) }));
+  legend('legCat', COMBINED ? SRC.map(([, c, n]) => [c, n]) : SEVS.map(s => [SEV[s], cap(s)]));
+  hbar('chartCat', rows, { labW: 220, aria: 'Distinct risks by category' });
+}
+function chartHot() {
+  const rows = S.hotspots.map(h => ({ label: h.file, segs: SEVS.map(s => ({ v: h.sev[s] || 0, c: SEV[s], t: `${h.file}: ${h.sev[s] || 0} ${s}`, d: titlesFor(i => i.files.includes(h.file) && i.sev === s) })) }));
+  legend('legHot', SEVS.map(s => [SEV[s], cap(s)]));
+  hbar('chartHot', rows, { labW: 300, aria: 'Files with the most risks, by severity' });
+}
+
+// Register
+(function () {
+  const fSev = document.getElementById('fSev'), fSrc = document.getElementById('fSrc'), fCls = document.getElementById('fCls'), fText = document.getElementById('fText'), T = document.getElementById('register'), shown = document.getElementById('shown');
+  const st = { sev: 'all', src: 'all', cls: 'all', q: '' };
+  try { Object.assign(st, JSON.parse(localStorage.getItem('csaRegisterFilters') || '{}')); } catch (e) {}
+  const save = () => { try { localStorage.setItem('csaRegisterFilters', JSON.stringify(st)); } catch (e) {} };
+  function chips(box, key, opts) { box.innerHTML = ''; opts.forEach(([k, t, n]) => { const b = document.createElement('button'); b.className = 'chip'; b.type = 'button'; b.dataset.k = k; b.append(txt('span', t), txt('span', String(n), 'n')); b.addEventListener('click', () => { st[key] = k; save(); render(); }); box.appendChild(b); }); }
+  chips(fSev, 'sev', [['all', 'All', ISSUES.length]].concat(SEVS.filter(s => S.sev[s]).map(s => [s, cap(s), S.sev[s]])));
+  if (COMBINED) chips(fSrc, 'src', [['all', 'Any scanner', ISSUES.length]].concat(SRC.filter(([k]) => S.by_source[k]).map(([k, , n]) => [k, n, S.by_source[k]]))); else fSrc.hidden = true;
+  const cats = [...new Set(ISSUES.map(i => i.cls))].sort();
+  [['all', 'All categories']].concat(cats.map(c => [c, c])).forEach(([v, t]) => { const o = document.createElement('option'); o.value = v; o.textContent = t; fCls.appendChild(o); });
+  if (![...fCls.options].some(o => o.value === st.cls)) st.cls = 'all';
+  fCls.value = st.cls; fText.value = st.q || '';
+  fCls.addEventListener('change', () => { st.cls = fCls.value; save(); render(); });
+  fText.addEventListener('input', () => { st.q = fText.value; save(); render(); });
+  const hay = i => [i.ref, i.title, i.cls, i.files.join(' '), (i.cwes || []).join(' '), i.sast.map(s => s.rule).join(' ')].join(' ').toLowerCase();
+  const visible = () => ISSUES.filter(i => (st.sev === 'all' || i.sev === st.sev) && (st.src === 'all' || srcOf(i) === st.src) && (st.cls === 'all' || i.cls === st.cls) && (!st.q || hay(i).includes(st.q.toLowerCase())));
+  const byId = Object.fromEntries(ISSUES.map(i => [i.id, i]));
+  function block(parent, head, body) { if (!body) return; const h = txt('h4', head); if (parent.children.length) h.style.marginTop = '14px'; parent.appendChild(h); parent.appendChild(typeof body === 'string' ? txt('p', body) : body); }
+  function list(items) { const u = document.createElement('ul'); items.forEach(x => { const li = document.createElement('li'); if (typeof x === 'string') li.textContent = x; else li.append(...x); u.appendChild(li); }); return u; }
+  function render() {
+    [...fSev.children].forEach(b => b.setAttribute('aria-pressed', String(b.dataset.k === st.sev)));
+    [...fSrc.children].forEach(b => b.setAttribute('aria-pressed', String(b.dataset.k === st.src)));
+    const rows = visible(); shown.textContent = `Showing ${rows.length} of ${plural(ISSUES.length, 'risk')}`;
+    T.innerHTML = '';
+    rows.forEach(i => {
+      const tr = document.createElement('tr'); tr.className = 'row'; tr.tabIndex = 0; tr.setAttribute('aria-expanded', 'false');
+      const td0 = txt('td', i.ref, 'ref');
+      const td1 = document.createElement('td'); td1.appendChild(txt('span', '›', 'caret')); td1.appendChild(document.createTextNode(i.title));
+      const p = txt('div', i.locations.slice(0, 3).map(l => l.file + ':' + l.line).join(', ') + (i.locations.length > 3 ? ` +${i.locations.length - 3}` : ''), 'path'); p.style.marginTop = '4px'; p.style.fontWeight = '400'; td1.appendChild(p);
+      const td2 = document.createElement('td'); td2.appendChild(txt('span', i.sev, 'pill sev-' + i.sev));
+      const td3 = txt('td', i.cls);
+      const td4 = document.createElement('td'); td4.appendChild(txt('span', srcOf(i) === 'both' ? 'Both' : SRC_LABEL[srcOf(i)], 'pill src-' + srcOf(i)));
+      tr.append(td0, td1, td2, td3, td4);
+      const dr = document.createElement('tr'); dr.className = 'detail'; dr.hidden = true;
+      const dtd = document.createElement('td'); dtd.colSpan = 5; const g = document.createElement('div'); g.className = 'dgrid';
+      const a = document.createElement('div'), b = document.createElement('div');
+      block(a, i.sources.includes('csa') ? 'What CSA found' : 'What Snyk Code reported', i.desc);
+      block(a, 'Exploit walkthrough', i.exploit);
+      block(a, 'Note', i.note);
+      block(b, 'Fix', i.fix || (i.sources.includes('csa') ? 'No fix plan in the scan output.' : 'Snyk Code reports the pattern without a fix plan. See the rule guidance in Snyk.'));
+      block(b, 'Locations', list(i.locations.map(l => l.file + ':' + l.line)));
+      if (i.cwes && i.cwes.length) block(b, 'CWE', i.cwes.join(', '));
+      if (i.sast.length) block(b, i.sources.length > 1 ? 'Snyk Code results merged into this risk' : 'Snyk Code results', list(i.sast.map(s => [txt('span', `${s.rule} (${s.sev}) at ${s.file}:${s.line}`), document.createElement('br'), txt('span', s.msg, 'sastmsg')])));
+      if (i.related.length) block(b, 'Same code, different weakness', list(i.related.map(k => byId[k] ? byId[k].ref + ' ' + byId[k].title : k)));
+      g.append(a, b); dtd.appendChild(g); dr.appendChild(dtd);
+      const toggle = () => { dr.hidden = !dr.hidden; tr.setAttribute('aria-expanded', String(!dr.hidden)); };
+      tr.addEventListener('click', toggle); tr.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); } });
+      T.append(tr, dr);
+    });
+  }
+  function download(name, type, text) { try { const u = URL.createObjectURL(new Blob([text], { type })); const l = document.createElement('a'); l.href = u; l.download = name; document.body.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(u), 1000); } catch (e) { alert('Download is not available in this viewer.'); } }
+  const q = v => '"' + String(v ?? '').replace(/"/g, '""').replace(/\r?\n/g, ' ') + '"';
+  document.getElementById('dlCsv').addEventListener('click', () => {
+    const head = ['ref', 'severity', 'title', 'category', 'found_by', 'locations', 'cwe', 'snyk_code_rules', 'related', 'description', 'fix'];
+    const lines = [head.join(',')].concat(visible().map(i => [i.ref, i.sev, i.title, i.cls, srcOf(i), i.locations.map(l => l.file + ':' + l.line).join('; '), (i.cwes || []).join('; '), [...new Set(i.sast.map(s => s.rule))].join('; '), i.related.map(k => byId[k] ? byId[k].ref : k).join('; '), i.desc, i.fix].map(q).join(',')));
+    download(DATA.file + '.csv', 'text/csv', lines.join('\n'));
+  });
+  document.getElementById('dlJson').addEventListener('click', () => download(DATA.file + '.json', 'application/json', JSON.stringify(visible(), null, 1)));
+  render();
+})();
+
+function drawCharts() { chartSev(); chartCat(); chartHot(); }
+drawCharts();
+let lastW = window.innerWidth, rt;
+window.addEventListener('resize', () => { if (window.innerWidth === lastW) return; lastW = window.innerWidth; clearTimeout(rt); rt = setTimeout(drawCharts, 120); });
+</script>
+</body>
+</html>

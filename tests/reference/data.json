@@ -1,0 +1,863 @@
+{
+ "rift": [
+  {
+   "i": 0,
+   "title": "Remote code execution via notevil eval of b2b orderLinesData",
+   "sev": "high",
+   "cat": "rift",
+   "cls": "Code execution",
+   "files": [
+    "routes/b2bOrder.js"
+   ],
+   "snyk": [],
+   "note": "No Snyk Code result in b2bOrder.js",
+   "desc": "Any authenticated user can POST an attacker-controlled orderLinesData string to /b2b/v2/orders, which is evaluated by notevil's safeEval inside a Node vm context. Neither notevil nor vm is a real security boundary, so a sandbox escape could give arbitrary code execution in the server process. Even without an escape, a crafted expression can spin the CPU until the 2s vm timeout and repeatedly tie up the single-threaded server.",
+   "fix": "Stop evaluating user input as code. Parse orderLinesData as JSON (JSON.parse) and validate it against a strict schema. If dynamic evaluation is truly needed, run it in an isolated process or container with resource limits, not in notevil or vm. Add rate limiting on the endpoint."
+  },
+  {
+   "i": 1,
+   "title": "Mass assignment of privileged fields (role, deluxeToken, totpSecret, isActive) in User model enables self-registration as admin",
+   "sev": "high",
+   "cat": "rift",
+   "cls": "Broken access control",
+   "files": [
+    "models/user.js"
+   ],
+   "snyk": [],
+   "note": "Business-logic flaw: no taint source/sink pattern",
+   "desc": "An unauthenticated remote user can register through the open POST /api/Users endpoint and set role (including \"admin\"), deluxeToken, totpSecret or isActive in the request body, because the User model accepts these fields as ordinary writable attributes. The result is privilege escalation to administrator or accounting, and free deluxe membership.",
+   "fix": "Do not pass raw req.body to the model on public registration. Use an allow-list of fields (email, password, security question fields) and force role to \"customer\", deluxeToken to empty, totpSecret to empty and isActive to true on the server. Only privileged server-side code should be able to change role, and the API layer should reject or strip these fields in user-creation and update requests."
+  },
+  {
+   "i": 2,
+   "title": "Unauthenticated /metrics endpoint exposes internal operational and business data",
+   "sev": "low",
+   "cat": "rift",
+   "cls": "Data exposure",
+   "files": [
+    "routes/metrics.js",
+    "server.js"
+   ],
+   "snyk": [],
+   "note": "",
+   "desc": "Any unauthenticated remote client can request GET /metrics and read Prometheus metrics. These include process and runtime metrics, application version, registered-user counts by role, total wallet balance, order and feedback counts, and challenge progress. The user-agent check in serveMetrics only marks a challenge as solved and does not block access. The data is aggregate, so the impact is limited to reconnaissance and business-information disclosure.",
+   "fix": "Protect /metrics with authentication, such as basic auth or a bearer token for the Prometheus scraper. Alternatively, restrict it to an internal network, loopback or a separate management port, and block it at the reverse proxy. Do not rely on the User-Agent header. Consider removing sensitive business gauges such as total wallet balance from the exposed metrics."
+  },
+  {
+   "i": 3,
+   "title": "Free deluxe membership: paymentMode not validated",
+   "sev": "medium",
+   "cat": "rift",
+   "cls": "Business logic",
+   "files": [
+    "routes/deluxe.js"
+   ],
+   "snyk": [],
+   "note": "",
+   "desc": "Any authenticated customer can POST to /rest/deluxe-membership with a missing or unrecognized paymentMode and be upgraded to deluxe without paying, because payment is only checked when paymentMode is 'wallet' or 'card'. Even the 'card' path only validates that the card exists and has not expired, and it never charges the card. The wallet balance check and decrement are separate, non-atomic steps.",
+   "fix": "Allow only an explicit whitelist of paymentMode values and reject all others with a 400. Make the card path actually charge the card. Perform the wallet debit atomically, for example with a conditional update such as balance >= 49 inside a transaction, and only upgrade the role after the payment succeeds."
+  },
+  {
+   "i": 4,
+   "title": "Review creation does not bind author to authenticated user and requires no authentication",
+   "sev": "medium",
+   "cat": "rift",
+   "cls": "Broken access control",
+   "files": [
+    "routes/createProductReviews.js",
+    "server.js"
+   ],
+   "snyk": [],
+   "note": "Snyk flagged only an error-message leak in this file",
+   "desc": "Anyone, including unauthenticated callers, can send PUT /rest/products/:id/reviews and have a review stored under any author email they choose. The route in server.js has no isAuthorized middleware, and the handler writes req.body.author directly to the reviews collection. The handler only compares the author to the authenticated user to mark a challenge as solved. This lets attackers post reviews that appear to come from other users and flood product pages with them.",
+   "fix": "Add insecurity.isAuthorized() to the PUT route. In the handler, ignore req.body.author and set author from the authenticated user's email (insecurity.authenticatedUsers.from(req).data.email). Reject the request when no user is authenticated."
+  },
+  {
+   "i": 5,
+   "title": "Basket IDOR: any authenticated user can read any basket by id",
+   "sev": "high",
+   "cat": "rift",
+   "cls": "Broken access control",
+   "files": [
+    "routes/basket.js",
+    "server.js"
+   ],
+   "snyk": [],
+   "note": "",
+   "desc": "Any authenticated user can request GET /rest/basket/:id for any basket id and receive another user's basket contents, because the handler never compares the basket's owner with the caller. The ownership comparison at routes/basket.js:19 is only used to mark a challenge as solved.",
+   "fix": "Compare basket.UserId with the authenticated user id and return 403 otherwise."
+  },
+  {
+   "i": 6,
+   "title": "Server-side template injection / code execution via username in profile page",
+   "sev": "critical",
+   "cat": "deeper",
+   "cls": "Code execution",
+   "files": [
+    "models/user.js",
+    "routes/updateUserProfile.js",
+    "routes/userProfile.js"
+   ],
+   "snyk": [
+    "routes/userProfile.js:54",
+    "routes/userProfile.js:16"
+   ],
+   "note": "Snyk saw XSS / missing rate limit; Rift found eval() of the username \u2192 remote code execution",
+   "desc": "Any authenticated user can set their username via POST /profile; when they next load GET /profile, a username of the form #{...} is passed to eval() in routes/userProfile.js, giving arbitrary server-side JavaScript execution as the Node process. Other usernames are string-substituted into the pug template source before pug.compile, which allows template injection and XSS. The only filter is the weak insecurity.sanitizeLegacy in the model setter. The eval path is skipped only when utils.disableOnContainerEnv() is true.",
+   "fix": "Remove eval() and never build template source from user data. Pass the username to pug as a local variable so it is escaped, for example with #{username} in the template and fn({username}). Validate or encode usernames on input with sanitizeSecure, and remove the string-replace templating of user-controlled values."
+  },
+  {
+   "i": 7,
+   "title": "BasketItem quantity (and wallet/stock models) lack value validation, enabling negative-quantity checkout for free credit",
+   "sev": "medium",
+   "cat": "rift",
+   "cls": "Business logic",
+   "files": [
+    "models/basketitem.js",
+    "models/quantity.js",
+    "models/wallet.js",
+    "routes/basketItems.js"
+   ],
+   "snyk": [],
+   "note": "",
+   "desc": "Any authenticated user can create or update a basket item with a zero or negative quantity, because BasketItem.quantity has no validation and the route-level quantityCheck only enforces upper bounds. At checkout this produces a negative order total, so the user's wallet is credited and product stock is inflated. Wallet.balance and Quantity.quantity/limitPerUser also have no minimum validation, so the model layer provides no backstop.",
+   "fix": "Add model validation: BasketItem.quantity with isInt and min: 1, Quantity.quantity and limitPerUser with min: 0, and Wallet.balance with min: 0. Also reject non-positive quantities in quantityCheck and in the order route. Recompute totals server-side from validated positive quantities. Validate the amount in addWalletBalance, and require a payment confirmation before crediting."
+  },
+  {
+   "i": 8,
+   "title": "Open redirect via substring allowlist check",
+   "sev": "medium",
+   "cat": "overlap",
+   "cls": "Injection & input handling",
+   "files": [
+    "lib/insecurity.js",
+    "routes/redirect.js"
+   ],
+   "snyk": [
+    "routes/redirect.js:16"
+   ],
+   "note": "Rift also traced the root cause to the substring allow-list in lib/insecurity.js",
+   "desc": "isRedirectAllowed in lib/insecurity.js checks the allowlist with url.includes(allowedUrl), so any URL that contains an allowlisted string passes. An unauthenticated attacker can send a victim a link to the shop's redirect endpoint with an attacker-controlled target that embeds an allowlisted URL, for example in the query string. routes/redirect.js then passes that target to res.redirect, so the victim is sent to an arbitrary external site. This can be used for phishing and for abusing the trusted shop domain.",
+   "fix": "Compare the parsed URL against the allowlist by exact match, or by strict origin and path-prefix match. Do not use substring matching. Parse the target with the URL class and verify the protocol, host and path. Better still, redirect only to allowlist entries selected by key or index."
+  },
+  {
+   "i": 9,
+   "title": "Password change via GET without requiring current password",
+   "sev": "medium",
+   "cat": "rift",
+   "cls": "Authentication",
+   "files": [
+    "routes/changePassword.js",
+    "server.js"
+   ],
+   "snyk": [],
+   "note": "",
+   "desc": "The /rest/user/change-password handler only verifies the current password when the `current` query parameter is non-empty (`if (currentPassword && ...)`). Anyone holding a valid session token, such as a stolen token, XSS-captured token or unattended session, can omit the parameter and set a new password for that account without knowing the old one. This turns temporary session access into permanent account takeover. The endpoint is also a state-changing GET with passwords in the query string, so they can end up in access logs and browser history.",
+   "fix": "Reject the request unless `current` is provided and matches the stored password hash. Move the endpoint to POST with a body instead of query parameters, so passwords stay out of URLs and logs. Apply the standard authorization middleware to the route."
+  },
+  {
+   "i": 10,
+   "title": "Review update has no ownership check and allows operator injection with multi-update",
+   "sev": "high",
+   "cat": "overlap",
+   "cls": "Injection & input handling",
+   "files": [
+    "routes/updateProductReviews.js"
+   ],
+   "snyk": [
+    "routes/updateProductReviews.js:14"
+   ],
+   "note": "Rift also found the missing ownership check",
+   "desc": "Any authenticated user can send PATCH /rest/products/reviews to overwrite the message of any review, because the update filters only on the client-supplied id and never compares the review author with the caller. The id is also passed to the MongoDB filter without type validation, so an operator object such as {\"$ne\":-1} combined with {multi:true} rewrites every review's message.",
+   "fix": "Require typeof req.body.id === 'string' and validate it as an ObjectId, which blocks operator objects. Include the caller's identity in the filter, for example { _id: id, author: user.data.email }. Remove multi:true. Return 403 or 404 when no review matches."
+  },
+  {
+   "i": 11,
+   "title": "Order total can be manipulated: negative quantities, unchecked quantity updates, race in wallet payment",
+   "sev": "medium",
+   "cat": "rift",
+   "cls": "Business logic",
+   "files": [
+    "routes/basketItems.js",
+    "routes/order.js"
+   ],
+   "snyk": [],
+   "note": "",
+   "desc": "Any authenticated customer can set a negative basket item quantity (the add and update quantity checks only compare against stock and limits, and the update check is skipped for falsy values). Checkout in routes/order.js then computes a negative total with no validation. With wallet payment, the `balance >= totalPrice` check passes and the wallet is decremented by a negative amount, which credits it. Checkout also continues to insert the order after calling next(error) on insufficient balance, and the balance check and debit are not atomic. The result is free goods, an inflated wallet balance, and orders recorded without payment.",
+   "fix": "Validate quantity as a positive integer on basket item create and update, including when the value is 0 or falsy. Re-validate it at checkout, and reject any total that is not positive. Verify that the basket and the wallet UserId belong to the authenticated user. Return after next(error) on insufficient balance so no order is inserted. Make the wallet debit an atomic conditional update (`UPDATE ... WHERE balance >= total`) or run it inside a transaction."
+  },
+  {
+   "i": 12,
+   "title": "Server-side code injection via chatbot username interpolated into bot VM script",
+   "sev": "high",
+   "cat": "rift",
+   "cls": "Code execution",
+   "files": [
+    "routes/chatbot.js"
+   ],
+   "snyk": [],
+   "note": "",
+   "desc": "Any authenticated user can set their chatbot username to a string containing JavaScript through the 'setname' action. The server stores the string unvalidated and passes it to juicy-chat-bot's bot.addUser, which builds a script string and evaluates it in a Node vm context. The injected code runs server-side. It can corrupt or kill the shared chatbot for all users, and the vm module is not a security boundary, so an escape to the host process is plausible. The user id taken from the JWT payload is interpolated into the evaluated script in the same way.",
+   "fix": "Never build evaluated script strings from user data. Validate usernames against an allow-list of characters, or escape quotes and backslashes before they reach the bot. Better, store users in a native JS Map outside the VM, or patch or replace juicy-chat-bot so that addUser and currentUser take parameters without eval. Also run the bot in an isolated process or sandbox that has no access to host globals."
+  },
+  {
+   "i": 13,
+   "title": "Unauthenticated memories listing exposes full User records (password hashes, TOTP secrets)",
+   "sev": "high",
+   "cat": "rift",
+   "cls": "Data exposure",
+   "files": [
+    "routes/memory.js",
+    "server.js"
+   ],
+   "snyk": [],
+   "note": "",
+   "desc": "Any unauthenticated remote client can call GET /rest/memories, which returns every memory together with its full associated User row (email, password hash, role, totpSecret, deluxeToken, lastLoginIp), enabling offline hash cracking, 2FA secret theft and account takeover.",
+   "fix": "Remove the unrestricted include of models.User, or restrict it with an attributes allowlist (e.g. username only). Consider requiring authentication on the route. Also add a default scope or toJSON on User to exclude password, totpSecret and deluxeToken."
+  },
+  {
+   "i": 14,
+   "title": "Unauthenticated access to logs, encryption keys and ftp files; weak null-byte allowlist",
+   "sev": "high",
+   "cat": "overlap",
+   "cls": "Broken access control",
+   "files": [
+    "routes/fileServer.js",
+    "routes/keyServer.js",
+    "routes/logfileServer.js",
+    "routes/quarantineServer.js",
+    "server.js"
+   ],
+   "snyk": [
+    "routes/fileServer.js:30",
+    "routes/keyServer.js:13",
+    "routes/logfileServer.js:13",
+    "routes/quarantineServer.js:13"
+   ],
+   "note": "Snyk: 4 path-traversal hits; Rift: one finding on the real issue (unauthenticated access + weak null-byte allow-list)",
+   "desc": "The /encryptionkeys, /support/logs and /ftp (including quarantine) routes, with directory listings, have no authentication or authorization. Anyone can list and download JWT/premium keys, access logs (which contain tokens and user data), backups and confidential documents. The verify.accessControlChallenges middleware on the logs route only records challenge solves and does not enforce access control. The fileServer extension allowlist (.md/.pdf) is applied before cutOffPoisonNullByte, so a name such as file.bak%00.md bypasses the extension check and serves arbitrary files from ftp/. The quarantine, key and log servers have no extension filter at all.",
+   "fix": ""
+  },
+  {
+   "i": 15,
+   "title": "Payment card numbers stored in plaintext with no protection",
+   "sev": "low",
+   "cat": "rift",
+   "cls": "Data exposure",
+   "files": [
+    "data/datacreator.js",
+    "models/card.js"
+   ],
+   "snyk": [],
+   "note": "",
+   "desc": "The Card model stores the full 16-digit card number (cardNum) as a plain INTEGER column with no encryption, tokenization or at-rest masking. Masking is applied only in the routes/payment.js response handlers. Anyone who can read the database can therefore recover complete PANs. This includes an unauthenticated attacker using the existing SQL injection in routes/search.js (UNION against the Cards table). It also includes anyone with a DB file or backup. Seed data in data/static/users.yml, loaded by data/datacreator.js, also inserts card numbers in plaintext.",
+   "fix": "Do not store full PANs. Use a payment processor token and keep only the last four digits and the expiry. If storage is unavoidable, encrypt the column at the application layer with a key held outside the DB (a getter and setter or a field-encryption hook), and change the column type to a string. Separately, fix the SQL injection in routes/search.js by using parameterized queries."
+  },
+  {
+   "i": 16,
+   "title": "NoSQL injection in review lookup via $where string concatenation",
+   "sev": "high",
+   "cat": "rift",
+   "cls": "Injection & input handling",
+   "files": [
+    "routes/showProductReviews.js"
+   ],
+   "snyk": [],
+   "note": "NoSQL $where injection missed by Snyk Code",
+   "desc": "Any unauthenticated client can call GET /rest/products/:id/reviews and inject JavaScript into the MongoDB $where expression, because req.params.id is concatenated into the query string. The Number() cast only runs when disableOnContainerEnv() is true, so it is skipped outside Docker/Heroku or when safetyOverride is set. An attacker can run arbitrary query-side JavaScript. For example, repeated blocking sleep() calls can stall the single-threaded server and deny service to all users. Boolean conditions can also be used to return reviews for every product.",
+   "fix": "Remove the $where string concatenation. Validate or cast the id (for example Number(req.params.id), rejecting NaN) unconditionally, then query with a plain filter such as { product: id }. Do not pass user input into $where or any JavaScript-evaluating operator."
+  },
+  {
+   "i": 17,
+   "title": "XXE: XML upload parsed with external entity expansion",
+   "sev": "high",
+   "cat": "rift",
+   "cls": "Injection & input handling",
+   "files": [
+    "routes/fileUpload.js"
+   ],
+   "snyk": [],
+   "note": "XXE missed by Snyk Code",
+   "desc": "Any unauthenticated client can POST an .xml file to /file-upload, where libxml.parseXml runs with noent: true. External entities and DTDs resolve, so local files such as /etc/passwd are read server-side. The resolved content is returned to the client in the error response, truncated to 400 characters. Entity-expansion payloads can also tie up the server, and the only mitigation is the 2 second vm timeout. The parse is skipped when utils.disableOnContainerEnv() is true.",
+   "fix": "Parse with noent: false and nonet: true, and disable DTD loading. Prefer a parser or configuration that rejects DOCTYPE declarations. Do not echo parsed content or raw parser errors to the client. Keep strict size limits on uploads."
+  },
+  {
+   "i": 18,
+   "title": "Authentication-details endpoint leaks JWTs of all logged-in users",
+   "sev": "high",
+   "cat": "rift",
+   "cls": "Authentication",
+   "files": [
+    "lib/insecurity.js",
+    "routes/authenticatedUsers.js",
+    "server.js"
+   ],
+   "snyk": [],
+   "note": "",
+   "desc": "Any authenticated user (any valid JWT, e.g. a freshly registered customer) can call GET /rest/user/authentication-details and receive the live session JWT of every other currently logged-in user, including admin and accounting accounts. They can then use those tokens as bearer credentials to impersonate those users.",
+   "fix": "Never return session tokens in API responses: remove the token field from the handler. If the endpoint must remain, restrict it to admins with a role check. Also avoid returning the full user list to ordinary users. Consider moving session state to server-side sessions or httpOnly cookies, so that tokens are not stored in a lookup map that can be exposed."
+  },
+  {
+   "i": 19,
+   "title": "Wallet top-up without payment; arbitrary or negative amount",
+   "sev": "high",
+   "cat": "rift",
+   "cls": "Business logic",
+   "files": [
+    "routes/wallet.js",
+    "server.js"
+   ],
+   "snyk": [],
+   "note": "",
+   "desc": "Any authenticated user can call PUT /rest/wallet/balance with an arbitrary balance value. The handler increments their own wallet by that amount without validating it or verifying any payment or card, so they can credit themselves unlimited store funds. The wallet balance is spendable on orders, so this gives them goods without paying. Negative or non-numeric values are also accepted.",
+   "fix": "Remove the direct top-up endpoint. Credit the wallet only after server-side confirmation from a payment processor, for example a verified webhook or a server-side charge. Validate the amount as a finite positive number within allowed limits, use the amount from the verified payment instead of the client's value, and reject negative or non-numeric input."
+  },
+  {
+   "i": 20,
+   "title": "SQL injection in login query enables authentication bypass",
+   "sev": "critical",
+   "cat": "overlap",
+   "cls": "Injection & input handling",
+   "files": [
+    "routes/login.js",
+    "server.js"
+   ],
+   "snyk": [
+    "routes/login.js:29"
+   ],
+   "note": "",
+   "desc": "An unauthenticated remote attacker can submit a crafted email value to POST /rest/user/login. The value is concatenated into a raw SQL query in routes/login.js, so the attacker can log in as any user, including admin, without the password. The attacker receives a valid JWT and can also run UNION-based reads against the database. (routes/login2.js has the same pattern but is not routed.)",
+   "fix": "Use bound parameters (replacements or bind) or models.User.findOne({ where: { email, password: hash } }) instead of string concatenation. Validate that the email is a string. Preferably, look up the user by email and compare the password hash separately. Delete the unused routes/login2.js."
+  },
+  {
+   "i": 21,
+   "title": "Basket retrieval IDOR: any authenticated user can read any basket",
+   "sev": "medium",
+   "cat": "dup",
+   "cls": "Broken access control",
+   "files": [
+    "routes/basket.js",
+    "server.js"
+   ],
+   "snyk": [],
+   "note": "Duplicate of the basket IDOR finding",
+   "desc": "Any authenticated user can read another user's basket, including its products, by changing the id in GET /rest/basket/:id. The handler queries Basket by the URL id and never checks ownership. The comparison with the caller's basket id (user.bid) exists only inside utils.solveIf, which records a challenge and does not block the request.",
+   "fix": "Resolve the caller's basket from the authenticated session (user.bid). Reject the request with 403 when the requested id does not match, or ignore the URL id and use the session value. Apply the same ownership check to the checkout and coupon routes."
+  },
+  {
+   "i": 22,
+   "title": "Login \"oauth\" flag with attacker-supplied X-User-Email header logs in as any user without credentials",
+   "sev": "critical",
+   "cat": "rift",
+   "cls": "Authentication",
+   "files": [
+    "lib/insecurity.js",
+    "routes/login.js",
+    "routes/login2.js"
+   ],
+   "snyk": [],
+   "note": "Login as any user with a spoofed header",
+   "desc": "Any unauthenticated remote client can send a login request with a truthy `oauth` body field and an `x-user-email` header naming any existing account. login() then loads that user and calls afterLogin, which issues a valid JWT and basket for the account without a password, OAuth provider verification or TOTP second factor. This gives full account takeover, including admin.",
+   "fix": "Remove the header-based shortcut; validate OAuth identity server-side with the provider."
+  },
+  {
+   "i": 23,
+   "title": "Mass assignment on user registration and missing function-level/object-level access control on generated REST APIs",
+   "sev": "high",
+   "cat": "rift",
+   "cls": "Broken access control",
+   "files": [
+    "server.js"
+   ],
+   "snyk": [],
+   "note": "",
+   "desc": "POST /api/Users is exposed through finale with no field filtering (only password/totpSecret excluded from output); registerAdminChallenge merely observes req.body.role, so an attacker can register with role=admin (or accounting/deluxe). Other routes lack proper authorization: PUT /api/Addresss/:id only sets UserId in body but finale updates any id (IDOR), PUT /api/Products/:id has its auth commented out (line 316), and PUT /rest/products/:id/reviews has no authentication.",
+   "fix": "Whitelist registerable fields, force role=customer, check ownership on address updates, require auth on product updates and review creation."
+  },
+  {
+   "i": 24,
+   "title": "NoSQL injection in order tracking via $where",
+   "sev": "high",
+   "cat": "rift",
+   "cls": "Injection & input handling",
+   "files": [
+    "routes/trackOrder.js"
+   ],
+   "snyk": [],
+   "note": "NoSQL $where injection missed by Snyk Code",
+   "desc": "Any unauthenticated client can call GET /rest/track-order/:id. The handler puts req.params.id into a MongoDB $where JavaScript string. The sanitizer on line 12 runs only when disableOnContainerEnv() is true. In other configurations an attacker can break out of the string literal and inject JavaScript. This lets them read every customer's order records or run expensive or blocking expressions that tie up the database.",
+   "fix": "Stop using $where with string interpolation. Query with a plain equality filter, for example find({ orderId: String(req.params.id) }). Always validate or sanitize the id, not only when running in a container environment. Disable server-side JavaScript in MongoDB (security.javascriptEnabled=false). Require authentication and check that the order belongs to the caller."
+  },
+  {
+   "i": 25,
+   "title": "Weak password hashing (unsalted MD5) and hard-coded HMAC key",
+   "sev": "medium",
+   "cat": "overlap",
+   "cls": "Crypto & secrets",
+   "files": [
+    "lib/insecurity.js"
+   ],
+   "snyk": [
+    "lib/insecurity.js:21",
+    "lib/insecurity.js:22"
+   ],
+   "note": "Snyk: 2 results; Rift: 1 consolidated finding",
+   "desc": "User passwords are stored as unsalted MD5 (models/user.js uses insecurity.hash) and security answers as HMAC-SHA256 with a key hard-coded in source. An attacker who obtains the user table (for example through the SQL injection in routes/login.js) can crack passwords offline with precomputed tables and compute valid security-answer HMACs. That lets them take over accounts, including through the password-reset flow in routes/resetPassword.js.",
+   "fix": "Hash passwords with a slow, salted algorithm such as argon2id or bcrypt, and migrate existing hashes at login. Load the HMAC key from secrets configuration, not source. Better still, store security answers with a salted slow hash and rate-limit the reset endpoint."
+  },
+  {
+   "i": 26,
+   "title": "Like review: race condition and missing validation (likes inflation, crash on unauthenticated user)",
+   "sev": "low",
+   "cat": "deeper",
+   "cls": "Business logic",
+   "files": [
+    "routes/likeProductReviews.js"
+   ],
+   "snyk": [
+    "routes/likeProductReviews.js:15",
+    "routes/likeProductReviews.js:25",
+    "routes/likeProductReviews.js:18",
+    "routes/likeProductReviews.js:35"
+   ],
+   "note": "Same code: Snyk reports NoSQL injection; Rift reports the race condition and crash",
+   "desc": "An authenticated user can send concurrent like requests for the same review during the check-to-update window, which includes a 150ms delay. This bypasses the one-like-per-user rule and inflates likesCount and the likedBy list. The likedBy check at line 17 is separate from the likesCount increment and likedBy write, so it is not atomic. In addition, req.body.id is passed unvalidated into the Mongo query filter, so operator objects are accepted as the id.",
+   "fix": "Make the like atomic: use a single update with the filter { _id: id, likedBy: { $ne: email } } and apply $inc and $addToSet together. Validate that id is a string or ObjectId and reject objects. Handle a missing review or user with an error response."
+  },
+  {
+   "i": 27,
+   "title": "Unauthenticated Recycles lookup with unvalidated JSON.parse id allows bulk retrieval of other users' records",
+   "sev": "low",
+   "cat": "deeper",
+   "cls": "Broken access control",
+   "files": [
+    "routes/recycles.js",
+    "server.js"
+   ],
+   "snyk": [
+    "routes/recycles.js:15"
+   ],
+   "note": "Same endpoint: Snyk reports XSS; Rift reports unauthenticated bulk data access",
+   "desc": "Anyone on the network, without logging in, can call GET /api/Recycles/:id. The route has no authentication despite the adjacent comment saying logged-in only, and it passes JSON.parse(req.params.id) unvalidated into the Sequelize where clause. The caller can read any user's recycling records (UserId, AddressId, quantity, pickup flag, date). A JSON array of ids returns many records in one request, which gets around the deliberately blocked list endpoint GET /api/Recycles. Malformed JSON throws an unhandled exception. This is not classic SQL injection: Sequelize 5 parameterizes values and string operator aliases are disabled by default. The real flaws are the missing authentication and authorization and the lack of type validation on id.",
+   "fix": "Add insecurity.isAuthorized() to GET /api/Recycles/:id and check that the record belongs to the authenticated user. Do not use JSON.parse on the path parameter. Parse id as an integer and reject anything else. Wrap the handler in error handling so bad input returns 400."
+  },
+  {
+   "i": 28,
+   "title": "Checkout and coupon endpoints lack basket ownership check (IDOR)",
+   "sev": "medium",
+   "cat": "rift",
+   "cls": "Broken access control",
+   "files": [
+    "routes/coupon.js",
+    "routes/order.js",
+    "server.js"
+   ],
+   "snyk": [],
+   "note": "",
+   "desc": "Any authenticated user can check out or change the coupon of another user's basket by supplying its numeric id. POST /rest/basket/:id/checkout (routes/order.js) and PUT /rest/basket/:id/coupon/:coupon (routes/coupon.js) load the basket by id and never compare basket.UserId to the caller. The attacker can empty a victim's basket and clear its coupon, create an order from the victim's items, and overwrite or clear the victim's coupon. The attacker's own wallet is the one debited and credited. server.js line 302 applies appendUserId to all /rest/basket paths, so req.body.UserId comes from the caller's token and not from the request body. The claim that the victim's wallet can be charged is therefore not supported.",
+   "fix": "In placeOrder and applyCoupon, resolve the caller's id from the authenticated token and reject with 401/403 unless basket.UserId equals it. Alternatively, look up the basket with where: { id, UserId: callerId }. Never use a body-supplied UserId for wallet operations. Use the server-side authenticated id only."
+  },
+  {
+   "i": 29,
+   "title": "Unauthenticated admin application-configuration endpoint dumps entire server config",
+   "sev": "low",
+   "cat": "rift",
+   "cls": "Data exposure",
+   "files": [
+    "routes/appConfiguration.js",
+    "server.js"
+   ],
+   "snyk": [],
+   "note": "",
+   "desc": "The GET /rest/admin/application-configuration route (server.js:526) has no authentication or authorization middleware, and routes/appConfiguration.js returns the entire loaded `config` object. Any anonymous client can read the full server configuration, including application settings, OAuth client IDs, product and memory data, and challenge or hint settings. The \"admin\" path implies the data is restricted, but it is not. A search of the config directory found no credential-style secrets, so the effect is information disclosure of internal configuration.",
+   "fix": "Require authentication and an admin role on this route, for example with isAuthorized and a role check. Alternatively, return only an allow-listed public subset of the config to the frontend, such as theme, name, and product display data, and keep the full object private."
+  },
+  {
+   "i": 30,
+   "title": "BasketItems: parameter pollution bypasses basket ownership check; update lacks ownership check",
+   "sev": "medium",
+   "cat": "rift",
+   "cls": "Broken access control",
+   "files": [
+    "routes/basketItems.js"
+   ],
+   "snyk": [],
+   "note": "",
+   "desc": "Any authenticated user can add items to another user's basket by sending a duplicate BasketId key in the POST body, and can modify any basket item's quantity or BasketId through PUT /api/BasketItems/:id. addBasketItem checks only basketIds[0] against the caller's basket but saves basketIds[last]. The PUT path never checks ownership of the item being updated.",
+   "fix": ""
+  },
+  {
+   "i": 31,
+   "title": "Profile update lacks CSRF protection and relies on cookie token",
+   "sev": "low",
+   "cat": "overlap",
+   "cls": "Authentication",
+   "files": [
+    "routes/updateUserProfile.js"
+   ],
+   "snyk": [
+    "server.js:72"
+   ],
+   "note": "Snyk: app-wide CSRF rule; Rift: the specific exploitable endpoint",
+   "desc": "POST /profile (server.js line 573) authenticates only via the `token` cookie, with no CSRF token and no enforced Origin/Referer check, and the cookie is set without SameSite or httpOnly. A malicious website can make a logged-in victim's browser submit a cross-site form that changes the victim's username without their consent. The handler also issues a fresh token for the changed account.",
+   "fix": "Add CSRF protection to state-changing routes. Use an anti-CSRF token, such as a synchronizer or double-submit token, or strictly validate the Origin header against the application's own origin. Set the cookie with SameSite=Lax or Strict, and with httpOnly and Secure."
+  },
+  {
+   "i": 32,
+   "title": "Zip Slip: arbitrary file write via archive entry paths",
+   "sev": "high",
+   "cat": "overlap",
+   "cls": "Injection & input handling",
+   "files": [
+    "routes/fileUpload.js"
+   ],
+   "snyk": [
+    "routes/fileUpload.js:49",
+    "routes/fileUpload.js:37",
+    "routes/fileUpload.js:42"
+   ],
+   "note": "Snyk: ZipSlip + 3 path-traversal hits; Rift: 1 finding",
+   "desc": "An unauthenticated user can upload a zip to POST /file-upload whose entry names contain ../ sequences. The handler builds the write path as 'uploads/complaints/' + entry.path and calls fs.createWriteStream on it. The only guard, absolutePath.includes(path.resolve('.')), is a substring test and not a prefix test against the target directory. Entries can therefore overwrite any file the Node process can write, such as ftp/legal.md, application code, or config. The temp-file path also joins the client-supplied originalname without sanitisation.",
+   "fix": "Resolve the target against a fixed base directory (path.resolve('uploads/complaints')). Reject any entry where the resolved path does not start with base + path.sep (use path.relative and reject results starting with '..'). Write to the resolved path, not the raw string. Use path.basename on the temp filename, or generate a random name instead of using originalname. Require authentication on the upload route."
+  },
+  {
+   "i": 33,
+   "title": "Address update IDOR: PUT /api/Addresss/:id has no ownership check",
+   "sev": "medium",
+   "cat": "rift",
+   "cls": "Broken access control",
+   "files": [
+    "routes/address.js",
+    "server.js"
+   ],
+   "snyk": [],
+   "note": "",
+   "desc": "Any authenticated user can modify another user's saved address by id. GET and DELETE on /api/Addresss/:id filter on the caller's UserId, but PUT /api/Addresss/:id only runs appendUserId and then falls through to the auto-generated finale resource, which updates by primary key alone. A caller who supplies a victim's address id can overwrite its fields. appendUserId sets the body UserId to the caller's id, so the updated record is also reassigned to the attacker. This corrects the proposal's claim that a body-supplied UserId can reassign the address, because the middleware overwrites that field.",
+   "fix": "Add an ownership-checked update handler for PUT /api/Addresss/:id in routes/address.js, as already done for GET and DELETE. It should update with where {id: req.params.id, UserId: req.body.UserId} and return an error when nothing matches. Also strip or ignore any client-supplied UserId so it cannot be changed. Alternatively, add a finale update.fetch hook that rejects requests where the instance's UserId differs from the authenticated user's id."
+  },
+  {
+   "i": 34,
+   "title": "Data export matches orders by vowel-masked email, leaking other users' orders",
+   "sev": "medium",
+   "cat": "rift",
+   "cls": "Data exposure",
+   "files": [
+    "routes/dataExport.js"
+   ],
+   "snyk": [],
+   "note": "",
+   "desc": "Any registered user can request a data export, and the order lookup uses the vowel-masked email (`updatedEmail`) as the key. An attacker who registers an email that differs from a victim's only in vowels gets the victim's order records (order IDs, prices, products, bonus, ETA) in their own export. A secondary issue is that `req.headers.authorization` is dereferenced without a check, so a request with no header throws.",
+   "fix": "Store and query orders by a non-lossy identifier, such as the user ID or the full email (or a keyed hash of it), instead of the vowel-masked email. If masking must stay for display, do not use it as a lookup key. Check that `req.headers.authorization` exists before calling `.replace`, and return 401 if it is missing. Use the authenticated user's ID rather than `req.body.UserId` for per-user queries."
+  },
+  {
+   "i": 35,
+   "title": "SSRF and unvalidated file write in profile image URL upload",
+   "sev": "high",
+   "cat": "overlap",
+   "cls": "Injection & input handling",
+   "files": [
+    "routes/profileImageUrlUpload.js"
+   ],
+   "snyk": [
+    "routes/profileImageUrlUpload.js:19",
+    "routes/profileImageUrlUpload.js:28",
+    "routes/profileImageUrlUpload.js:16",
+    "routes/profileImageUrlUpload.js:27"
+   ],
+   "note": "Snyk: 5 results; Rift: 1 finding",
+   "desc": "req.body.imageUrl is passed directly to request.get() without scheme, host or IP allowlist, so any authenticated user can make the server fetch internal/loopback/cloud-metadata URLs. The response body is saved to a publicly served uploads directory, so internal responses can be read back. No content-type or content validation is done and 'svg' is an allowed extension, which allows stored XSS through the served file. Non-200 or error responses store the raw URL in the profile.",
+   "fix": ""
+  },
+  {
+   "i": 36,
+   "title": "Password reset relies on guessable security answers with spoofable/ineffective rate limiting and user enumeration",
+   "sev": "high",
+   "cat": "rift",
+   "cls": "Authentication",
+   "files": [
+    "routes/resetPassword.js",
+    "routes/securityQuestion.js",
+    "server.js"
+   ],
+   "snyk": [],
+   "note": "",
+   "desc": "An unauthenticated attacker can take over any account by brute-forcing or guessing the security-question answer at POST /rest/user/reset-password. The attacker needs only the victim's email, and GET /rest/user/security-question reveals the question for any email. The rate limiter's key is `headers['X-Forwarded-For'] || ip`. Node lowercases header names, so the first operand is always undefined. With `trust proxy` enabled, `req.ip` comes from the client-supplied X-Forwarded-For header, so the attacker can rotate the key and avoid the 100-per-5-minute limit. Answers are low-entropy and often public, and no emailed token is required.",
+   "fix": "Replace the question-based reset with emailed, single-use, expiring reset tokens. Throttle per target account and per IP, using a key that cannot be spoofed. Configure `trust proxy` only for known proxy hops, and read `req.ip` rather than the raw header. Return uniform responses for known and unknown emails. Add a null check for `data` in the reset handler. Do not expose security questions to unauthenticated callers."
+  },
+  {
+   "i": 37,
+   "title": "SQL injection in product search",
+   "sev": "high",
+   "cat": "overlap",
+   "cls": "Injection & input handling",
+   "files": [
+    "routes/search.js"
+   ],
+   "snyk": [
+    "routes/search.js:14",
+    "routes/search.js:13"
+   ],
+   "note": "",
+   "desc": "Any caller of the product search endpoint can supply the q parameter, which is concatenated unsanitized into a raw SQL query (only truncated to 200 characters). This lets them run UNION-based queries and read arbitrary database contents, including the Users table (emails and password hashes) and the schema in sqlite_master.",
+   "fix": ""
+  },
+  {
+   "i": 38,
+   "title": "CAPTCHA answer disclosed to client and image CAPTCHA bypass",
+   "sev": "low",
+   "cat": "rift",
+   "cls": "Authentication",
+   "files": [
+    "routes/captcha.js",
+    "routes/imageCaptcha.js"
+   ],
+   "snyk": [],
+   "note": "",
+   "desc": "Any client (including unauthenticated scripts) can defeat the CAPTCHAs that guard POST /api/Feedbacks and POST /rest/user/data-export. The CAPTCHA endpoints return the correct answer in the JSON response (routes/captcha.js line 30, routes/imageCaptcha.js line 22). The text CAPTCHA is not single-use, so one captchaId and answer can be replayed indefinitely. imageCaptcha.verifyCaptcha calls next() when the user has no CAPTCHA from the last 5 minutes (line 40), so a client can skip the check by never requesting one. The effect is that anti-automation protection is removed, which allows automated feedback spam and repeated data-export requests.",
+   "fix": "Never return the answer to the client. For the text CAPTCHA, store it server-side only, and return only the challenge, either as an image or as an expression with no answer. Bind each CAPTCHA to the session or user, and delete it after one verification attempt. Add an expiry. In imageCaptcha.verifyCaptcha, reject the request when no valid CAPTCHA record exists instead of calling next(). Replace eval with a safe arithmetic evaluator."
+  },
+  {
+   "i": 39,
+   "title": "NoSQL/JS injection via $where in order tracking",
+   "sev": "high",
+   "cat": "dup",
+   "cls": "Injection & input handling",
+   "files": [
+    "routes/trackOrder.js"
+   ],
+   "snyk": [],
+   "note": "Duplicate of the order-tracking NoSQL finding",
+   "desc": "An unauthenticated remote user can call GET /rest/track-order/:id and inject JavaScript into the MongoDB $where expression. The id is only sanitized when disableOnContainerEnv() is true, so in the default non-container configuration the attacker can read all orders (including other customers' order data) or run expensive JS to cause DoS.",
+   "fix": "Remove $where. Use a parameterized query such as db.orders.find({ orderId: String(req.params.id) }). Always validate or sanitize the id, regardless of environment. Require authentication and check that the order belongs to the caller."
+  },
+  {
+   "i": 40,
+   "title": "Hard-coded default privileged accounts with weak credentials in seed data",
+   "sev": "high",
+   "cat": "rift",
+   "cls": "Crypto & secrets",
+   "files": [
+    "data/datacreator.js",
+    "data/static/users.yml"
+   ],
+   "snyk": [],
+   "note": "Default admin accounts with weak passwords in seed data",
+   "desc": "Anyone who can read the repository (or guess the defaults) and reach the login endpoint can sign in as the administrator, accounting or other seeded users. The seed file data/static/users.yml hard-codes the admin password 'admin123' and fixed security-question answers, and the seed loader createUsers in data/datacreator.js inserts these records through models.User.create on every startup. This gives full administrative access and the ability to take over seeded accounts, including via password reset.",
+   "fix": ""
+  }
+ ],
+ "snyk_only": [
+  {
+   "rule": "DOM-based Cross-site Scripting (XSS)",
+   "level": "Medium",
+   "file": "frontend/src/app/data-export/data-export.component.ts",
+   "line": 59,
+   "msg": "Unsanitized input from data from a remote resource flows into write, where it is used to dynamically construct the HTML page on client side. This may result in a DOM Based Cross-Site Scripting attack (DOMXSS)."
+  },
+  {
+   "rule": "Use of Password Hash With Insufficient Computational Effort",
+   "level": "Low",
+   "file": "lib/utils.js",
+   "line": 96,
+   "msg": "SHA1 hash (used in jssha) is insecure. Consider changing it to a secure hashing algorithm."
+  },
+  {
+   "rule": "Use of Hardcoded Passwords",
+   "level": "Medium",
+   "file": "models/index.js",
+   "line": 11,
+   "msg": "Do not hardcode passwords in code. Found hardcoded password used in password argument of constructor."
+  },
+  {
+   "rule": "Allocation of Resources Without Limits or Throttling",
+   "level": "Medium",
+   "file": "routes/easterEgg.js",
+   "line": 11,
+   "msg": "Expensive operation (a file system operation) is performed by an endpoint handler which does not use a rate-limiting mechanism. It may enable the attackers to perform Denial-of-service attacks. Consider using a rate-limiting middleware such as express-limit."
+  },
+  {
+   "rule": "Allocation of Resources Without Limits or Throttling",
+   "level": "Medium",
+   "file": "routes/languages.js",
+   "line": 10,
+   "msg": "Expensive operation (a file system operation) is performed by an endpoint handler which does not use a rate-limiting mechanism. It may enable the attackers to perform Denial-of-service attacks. Consider using a rate-limiting middleware such as express-limit."
+  },
+  {
+   "rule": "Allocation of Resources Without Limits or Throttling",
+   "level": "Medium",
+   "file": "routes/premiumReward.js",
+   "line": 11,
+   "msg": "Expensive operation (a file system operation) is performed by an endpoint handler which does not use a rate-limiting mechanism. It may enable the attackers to perform Denial-of-service attacks. Consider using a rate-limiting middleware such as express-limit."
+  },
+  {
+   "rule": "Allocation of Resources Without Limits or Throttling",
+   "level": "Medium",
+   "file": "routes/privacyPolicyProof.js",
+   "line": 11,
+   "msg": "Expensive operation (a file system operation) is performed by an endpoint handler which does not use a rate-limiting mechanism. It may enable the attackers to perform Denial-of-service attacks. Consider using a rate-limiting middleware such as express-limit."
+  },
+  {
+   "rule": "Allocation of Resources Without Limits or Throttling",
+   "level": "Medium",
+   "file": "routes/videoHandler.js",
+   "line": 46,
+   "msg": "Expensive operation (a file system operation) is performed by an endpoint handler which does not use a rate-limiting mechanism. It may enable the attackers to perform Denial-of-service attacks. Consider using a rate-limiting middleware such as express-limit."
+  },
+  {
+   "rule": "NoSQL Injection",
+   "level": "High",
+   "file": "routes/orderHistory.js",
+   "line": 34,
+   "msg": "Unsanitized input from an HTTP parameter flows into update, where it is used in an NoSQL query. This may result in an NoSQL Injection vulnerability."
+  },
+  {
+   "rule": "Path Traversal",
+   "level": "Medium",
+   "file": "routes/languages.js",
+   "line": 25,
+   "msg": "Unsanitized input from a local file flows into fs.readFile, where it is used as a path. This may result in a Path Traversal vulnerability and allow an attacker to read arbitrary files."
+  },
+  {
+   "rule": "Path Traversal",
+   "level": "High",
+   "file": "routes/profileImageFileUpload.js",
+   "line": 28,
+   "msg": "Unsanitized input from cookies flows into fs.open, where it is used as a path. This may result in a Path Traversal vulnerability and allow an attacker to write to arbitrary files."
+  },
+  {
+   "rule": "Information Exposure - Server Error Message",
+   "level": "Medium",
+   "file": "lib/insecurity.js",
+   "line": 160,
+   "msg": "An error object flows to json and is leaked to the attacker. This may disclose important information about the application to an attacker."
+  },
+  {
+   "rule": "Information Exposure - Server Error Message",
+   "level": "Medium",
+   "file": "routes/createProductReviews.js",
+   "line": 24,
+   "msg": "An error object flows to json and is leaked to the attacker. This may disclose important information about the application to an attacker."
+  },
+  {
+   "rule": "Information Exposure - Server Error Message",
+   "level": "Medium",
+   "file": "routes/languages.js",
+   "line": 49,
+   "msg": "An error object flows to json and is leaked to the attacker. This may disclose important information about the application to an attacker."
+  },
+  {
+   "rule": "Information Exposure - Server Error Message",
+   "level": "Medium",
+   "file": "routes/likeProductReviews.js",
+   "line": 42,
+   "msg": "An error object flows to json and is leaked to the attacker. This may disclose important information about the application to an attacker."
+  },
+  {
+   "rule": "Information Exposure - Server Error Message",
+   "level": "Medium",
+   "file": "routes/likeProductReviews.js",
+   "line": 49,
+   "msg": "An error object flows to json and is leaked to the attacker. This may disclose important information about the application to an attacker."
+  },
+  {
+   "rule": "Information Exposure - Server Error Message",
+   "level": "Medium",
+   "file": "routes/updateProductReviews.js",
+   "line": 24,
+   "msg": "An error object flows to json and is leaked to the attacker. This may disclose important information about the application to an attacker."
+  },
+  {
+   "rule": "SQL Injection",
+   "level": "High",
+   "file": "routes/login2.js",
+   "line": 29,
+   "msg": "Unsanitized input from the HTTP request body flows into query, where it is used in an SQL query. This may result in an SQL Injection vulnerability."
+  },
+  {
+   "rule": "Cross-site Scripting (XSS)",
+   "level": "Medium",
+   "file": "frontend/src/app/about/about.component.ts",
+   "line": 81,
+   "msg": "Unsanitized input from data from a remote resource flows into bypassSecurityTrustHtml, where it is used to render an HTML page returned to the user. This may result in a Cross-Site Scripting attack (XSS)."
+  },
+  {
+   "rule": "Cross-site Scripting (XSS)",
+   "level": "Medium",
+   "file": "frontend/src/app/administration/administration.component.ts",
+   "line": 52,
+   "msg": "Unsanitized input from data from a remote resource flows into bypassSecurityTrustHtml, where it is used to render an HTML page returned to the user. This may result in a Cross-Site Scripting attack (XSS)."
+  },
+  {
+   "rule": "Cross-site Scripting (XSS)",
+   "level": "Medium",
+   "file": "frontend/src/app/administration/administration.component.ts",
+   "line": 68,
+   "msg": "Unsanitized input from data from a remote resource flows into bypassSecurityTrustHtml, where it is used to render an HTML page returned to the user. This may result in a Cross-Site Scripting attack (XSS)."
+  },
+  {
+   "rule": "Cross-site Scripting (XSS)",
+   "level": "Medium",
+   "file": "frontend/src/app/data-export/data-export.component.ts",
+   "line": 46,
+   "msg": "Unsanitized input from data from a remote resource flows into bypassSecurityTrustHtml, where it is used to render an HTML page returned to the user. This may result in a Cross-Site Scripting attack (XSS)."
+  },
+  {
+   "rule": "Cross-site Scripting (XSS)",
+   "level": "Medium",
+   "file": "frontend/src/app/score-board/score-board.component.ts",
+   "line": 87,
+   "msg": "Unsanitized input from data from a remote resource flows into bypassSecurityTrustHtml, where it is used to render an HTML page returned to the user. This may result in a Cross-Site Scripting attack (XSS)."
+  },
+  {
+   "rule": "Cross-site Scripting (XSS)",
+   "level": "Medium",
+   "file": "frontend/src/app/score-board/score-board.component.ts",
+   "line": 168,
+   "msg": "Unsanitized input from data from a remote resource flows into bypassSecurityTrustHtml, where it is used to render an HTML page returned to the user. This may result in a Cross-Site Scripting attack (XSS)."
+  },
+  {
+   "rule": "Cross-site Scripting (XSS)",
+   "level": "Medium",
+   "file": "frontend/src/app/track-result/track-result.component.ts",
+   "line": 42,
+   "msg": "Unsanitized input from data from a remote resource flows into bypassSecurityTrustHtml, where it is used to render an HTML page returned to the user. This may result in a Cross-Site Scripting attack (XSS)."
+  },
+  {
+   "rule": "Cross-site Scripting (XSS)",
+   "level": "Medium",
+   "file": "frontend/src/app/last-login-ip/last-login-ip.component.ts",
+   "line": 36,
+   "msg": "Unsanitized input from browser storage flows into bypassSecurityTrustHtml, where it is used to render an HTML page returned to the user. This may result in a Cross-Site Scripting attack (XSS)."
+  },
+  {
+   "rule": "Cross-site Scripting (XSS)",
+   "level": "High",
+   "file": "frontend/src/app/search-result/search-result.component.ts",
+   "line": 144,
+   "msg": "Unsanitized input from an HTTP parameter flows into bypassSecurityTrustHtml, where it is used to render an HTML page returned to the user. This may result in a Cross-Site Scripting attack (XSS)."
+  },
+  {
+   "rule": "Use of Password Hash With Insufficient Computational Effort",
+   "level": "Low",
+   "file": "Gruntfile.js",
+   "line": 71,
+   "msg": "MD5 hash (used in crypto.createHash) is insecure. Consider changing it to a secure hashing algorithm."
+  }
+ ],
+ "snyk_total": 206,
+ "snyk_test": 149,
+ "snyk_prod": 57,
+ "snyk_matched": 29,
+ "snyk_levels": {
+  "Medium": 25,
+  "Low": 157,
+  "High": 24
+ },
+ "snyk_test_rules": {
+  "Use of Hardcoded Passwords": 118,
+  "Server-Side Request Forgery (SSRF)": 1,
+  "Hardcoded Non-Cryptographic Secret": 28,
+  "Hardcoded Secret": 1,
+  "Cleartext Transmission - HTTP Instead of HTTPS": 1
+ }
+}

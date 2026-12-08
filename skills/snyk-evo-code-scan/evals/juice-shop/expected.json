@@ -1,0 +1,15 @@
+{
+ "_comment": "Headline numbers for juice-shop. Snyk Code counts are vulnerabilities, grouped from the results alone (common.group_sast); sast_prod_results is the per-instance count, which matches the hand-built reference report (tests/reference/rift-vs-sast.html in the repository). The *_results keys count every instance of the vulnerabilities on each side. The eval passes when stats.json lands within tolerance.",
+ "csa_distinct": 39,
+ "cat.csa": 27,
+ "cat.overlap": 9,
+ "cat.deeper": 3,
+ "sast_prod": 39,
+ "sast_matched": 20,
+ "sast_matched_findings": 12,
+ "sast_unmatched": 19,
+ "sast_prod_results": 57,
+ "sast_matched_results": 34,
+ "sast_unmatched_results": 23,
+ "tolerance": 2
+}

@@ -44,8 +44,8 @@ if grep -q 'checksum verified' /tmp/install.err; then ok "download checksum veri
 
 # 3. rift test is available and flags are present.
 help="$("$SNYK_BIN" rift test --help 2>&1)"
-if printf '%s' "$help" | grep -q -- '--experimental' && printf '%s' "$help" | grep -q -- '--json-file-output'; then
-  ok "'snyk rift test --help' lists --experimental and --json-file-output"
+if printf '%s' "$help" | grep -q -- '--experimental' && printf '%s' "$help" | grep -q -- '--json'; then
+  ok "'snyk rift test --help' lists --experimental and --json"
 else
   bad "'snyk rift test --help' lists expected flags" "$help"
 fi
@@ -178,10 +178,8 @@ if [ -n "$real_token" ]; then
   cp -R /fixture/. "$work/"
   cd "$work" || exit 1
   mkdir -p .snyk-evo
-  timeout 1800 "$SNYK_BIN" rift test --experimental \
-    --json-file-output=.snyk-evo/results.json \
-    --sarif-file-output=.snyk-evo/results.sarif \
-    > .snyk-evo/console.txt 2>&1
+  timeout 1800 "$SNYK_BIN" rift test --experimental --json \
+    > .snyk-evo/results.json 2> .snyk-evo/console.txt
   rc=$?
   if [ $rc -eq 0 ] || [ $rc -eq 1 ]; then
     ok "authenticated 'snyk rift test --experimental' completed (exit $rc)"
@@ -195,8 +193,9 @@ if [ -n "$real_token" ]; then
   else
     bad "summarize-results.sh reports findings for the vulnerable fixture" "rc=$src $(cat /tmp/sum-real.out)"
   fi
-  for f in results.json results.sarif; do
-    if [ -s ".snyk-evo/$f" ]; then ok "$f written"; else bad "$f written"; fi
+  if [ -s .snyk-evo/results.json ]; then ok "results.json written"; else bad "results.json written"; fi
+  for f in rift.log fixes.md; do
+    if [ -e "$f" ]; then bad "$f is no longer written by the CLI" "found $f"; else ok "$f not written (console output only)"; fi
   done
   echo "  ---- console output (tail) ----"
   tail -40 .snyk-evo/console.txt | sed 's/^/  | /'
@@ -206,7 +205,7 @@ if [ -n "$real_token" ]; then
   clean="$(mktemp -d)"
   mkdir -p "$clean/.snyk-evo"
   printf 'def add(a, b):\n    return a + b\n' >"$clean/calc.py"
-  (cd "$clean" && timeout 1800 "$SNYK_BIN" rift test --experimental --json-file-output=.snyk-evo/results.json >.snyk-evo/console.txt 2>&1)
+  (cd "$clean" && timeout 1800 "$SNYK_BIN" rift test --experimental --json >.snyk-evo/results.json 2>.snyk-evo/console.txt)
   crc=$?
   sh "$SUM" "$clean/.snyk-evo/results.json" "$crc" >/tmp/sum-clean.out 2>&1
   if grep -q '^scan outcome: clean' /tmp/sum-clean.out; then
@@ -218,7 +217,7 @@ if [ -n "$real_token" ]; then
   # A scan that cannot run (nothing scannable) must be reported as failed.
   empty="$(mktemp -d)"
   mkdir -p "$empty/.snyk-evo"
-  (cd "$empty" && timeout 600 "$SNYK_BIN" rift test --experimental --json-file-output=.snyk-evo/results.json >.snyk-evo/console.txt 2>&1)
+  (cd "$empty" && timeout 600 "$SNYK_BIN" rift test --experimental --json >.snyk-evo/results.json 2>.snyk-evo/console.txt)
   erc=$?
   sh "$SUM" "$empty/.snyk-evo/results.json" "$erc" >/tmp/sum-empty.out 2>&1
   if [ $erc -ne 0 ] && grep -q '^scan outcome: failed' /tmp/sum-empty.out; then
@@ -228,7 +227,6 @@ if [ -n "$real_token" ]; then
   fi
   if [ -n "${RESULTS_OUT:-}" ] && [ -d "$RESULTS_OUT" ]; then
     cp -R .snyk-evo "$RESULTS_OUT/" 2>/dev/null
-    for f in rift.log fixes.md; do [ -f "$f" ] && cp "$f" "$RESULTS_OUT/"; done
   fi
   unset SNYK_TOKEN
 else

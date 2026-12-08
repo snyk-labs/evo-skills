@@ -1,0 +1,547 @@
+{
+ "version": 1,
+ "target": {
+  "name": "OWASP Juice Shop",
+  "stack": "Node.js / Express / Angular"
+ },
+ "csa": {
+  "cbe404fa": {
+   "title": "Remote code execution via notevil eval of b2b orderLinesData",
+   "sev": "high",
+   "cat": "csa",
+   "cls": "Code execution",
+   "snyk": [],
+   "note": "No Snyk Code result in b2bOrder.js",
+   "dup_of": null,
+   "reviewed": true
+  },
+  "ce4f6f20": {
+   "title": "Mass assignment of privileged fields (role, deluxeToken, totpSecret, isActive) in User model enables self-registration as admin",
+   "sev": "high",
+   "cat": "csa",
+   "cls": "Broken access control",
+   "snyk": [],
+   "note": "Business-logic flaw: no taint source/sink pattern",
+   "dup_of": null,
+   "reviewed": true
+  },
+  "c0d95073": {
+   "title": "Unauthenticated /metrics endpoint exposes internal operational and business data",
+   "sev": "low",
+   "cat": "csa",
+   "cls": "Data exposure",
+   "snyk": [],
+   "note": "",
+   "dup_of": null,
+   "reviewed": true
+  },
+  "ccd5d89b": {
+   "title": "Free deluxe membership: paymentMode not validated",
+   "sev": "medium",
+   "cat": "csa",
+   "cls": "Business logic",
+   "snyk": [],
+   "note": "",
+   "dup_of": null,
+   "reviewed": true
+  },
+  "c5c727bd": {
+   "title": "Review creation does not bind author to authenticated user and requires no authentication",
+   "sev": "medium",
+   "cat": "csa",
+   "cls": "Broken access control",
+   "snyk": [],
+   "note": "Snyk Code flagged only an error-message leak in this file",
+   "dup_of": null,
+   "reviewed": true
+  },
+  "c9ad83a0": {
+   "title": "Basket IDOR: any authenticated user can read any basket by id",
+   "sev": "high",
+   "cat": "csa",
+   "cls": "Broken access control",
+   "snyk": [],
+   "note": "",
+   "dup_of": null,
+   "reviewed": true
+  },
+  "ca0f5772": {
+   "title": "Server-side template injection / code execution via username in profile page",
+   "sev": "critical",
+   "cat": "deeper",
+   "cls": "Code execution",
+   "snyk": [
+    "javascript/NoRateLimitingForExpensiveWebOperation@routes/userProfile.js:16",
+    "javascript/XSS@routes/userProfile.js:54"
+   ],
+   "note": "Snyk Code saw XSS / missing rate limit; CSA found eval() of the username → remote code execution",
+   "dup_of": null,
+   "reviewed": true
+  },
+  "cbedf415": {
+   "title": "BasketItem quantity (and wallet/stock models) lack value validation, enabling negative-quantity checkout for free credit",
+   "sev": "medium",
+   "cat": "csa",
+   "cls": "Business logic",
+   "snyk": [],
+   "note": "",
+   "dup_of": null,
+   "reviewed": true
+  },
+  "cc87d931": {
+   "title": "Open redirect via substring allowlist check",
+   "sev": "medium",
+   "cat": "overlap",
+   "cls": "Injection & input handling",
+   "snyk": [
+    "javascript/OR@routes/redirect.js:16"
+   ],
+   "note": "CSA also traced the root cause to the substring allow-list in lib/insecurity.js",
+   "dup_of": null,
+   "reviewed": true
+  },
+  "ce4083b4": {
+   "title": "Password change via GET without requiring current password",
+   "sev": "medium",
+   "cat": "csa",
+   "cls": "Authentication",
+   "snyk": [],
+   "note": "",
+   "dup_of": null,
+   "reviewed": true
+  },
+  "cd906bf7": {
+   "title": "Review update has no ownership check and allows operator injection with multi-update",
+   "sev": "high",
+   "cat": "overlap",
+   "cls": "Injection & input handling",
+   "snyk": [
+    "javascript/NoSqli@routes/updateProductReviews.js:14"
+   ],
+   "note": "CSA also found the missing ownership check",
+   "dup_of": null,
+   "reviewed": true
+  },
+  "cc2f8dcb": {
+   "title": "Order total can be manipulated: negative quantities, unchecked quantity updates, race in wallet payment",
+   "sev": "medium",
+   "cat": "csa",
+   "cls": "Business logic",
+   "snyk": [],
+   "note": "",
+   "dup_of": null,
+   "reviewed": true
+  },
+  "c63e225e": {
+   "title": "Server-side code injection via chatbot username interpolated into bot VM script",
+   "sev": "high",
+   "cat": "csa",
+   "cls": "Code execution",
+   "snyk": [],
+   "note": "",
+   "dup_of": null,
+   "reviewed": true
+  },
+  "c52abe63": {
+   "title": "Unauthenticated memories listing exposes full User records (password hashes, TOTP secrets)",
+   "sev": "high",
+   "cat": "csa",
+   "cls": "Data exposure",
+   "snyk": [],
+   "note": "",
+   "dup_of": null,
+   "reviewed": true
+  },
+  "c5e1bfe0": {
+   "title": "Unauthenticated access to logs, encryption keys and ftp files; weak null-byte allowlist",
+   "sev": "high",
+   "cat": "overlap",
+   "cls": "Broken access control",
+   "snyk": [
+    "javascript/PT@routes/fileServer.js:30",
+    "javascript/PT@routes/keyServer.js:13",
+    "javascript/PT@routes/logfileServer.js:13",
+    "javascript/PT@routes/quarantineServer.js:13"
+   ],
+   "note": "Snyk Code: 4 path-traversal hits; CSA: one finding on the real issue (unauthenticated access + weak null-byte allow-list)",
+   "dup_of": null,
+   "reviewed": true
+  },
+  "c13420fa": {
+   "title": "Payment card numbers stored in plaintext with no protection",
+   "sev": "low",
+   "cat": "csa",
+   "cls": "Data exposure",
+   "snyk": [],
+   "note": "",
+   "dup_of": null,
+   "reviewed": true
+  },
+  "c7fd280b": {
+   "title": "NoSQL injection in review lookup via $where string concatenation",
+   "sev": "high",
+   "cat": "csa",
+   "cls": "Injection & input handling",
+   "snyk": [],
+   "note": "NoSQL $where injection missed by Snyk Code",
+   "dup_of": null,
+   "reviewed": true
+  },
+  "c2c270e6": {
+   "title": "XXE: XML upload parsed with external entity expansion",
+   "sev": "high",
+   "cat": "csa",
+   "cls": "Injection & input handling",
+   "snyk": [],
+   "note": "XXE missed by Snyk Code",
+   "dup_of": null,
+   "reviewed": true
+  },
+  "c48e34e8": {
+   "title": "Authentication-details endpoint leaks JWTs of all logged-in users",
+   "sev": "high",
+   "cat": "csa",
+   "cls": "Authentication",
+   "snyk": [],
+   "note": "",
+   "dup_of": null,
+   "reviewed": true
+  },
+  "c561e53a": {
+   "title": "Wallet top-up without payment; arbitrary or negative amount",
+   "sev": "high",
+   "cat": "csa",
+   "cls": "Business logic",
+   "snyk": [],
+   "note": "",
+   "dup_of": null,
+   "reviewed": true
+  },
+  "cd877b64": {
+   "title": "SQL injection in login query enables authentication bypass",
+   "sev": "critical",
+   "cat": "overlap",
+   "cls": "Injection & input handling",
+   "snyk": [
+    "javascript/Sqli@routes/login.js:29"
+   ],
+   "note": "",
+   "dup_of": null,
+   "reviewed": true
+  },
+  "cde736eb": {
+   "title": "Basket retrieval IDOR: any authenticated user can read any basket",
+   "sev": "medium",
+   "cat": "csa",
+   "cls": "Broken access control",
+   "snyk": [],
+   "note": "Duplicate of the basket IDOR finding",
+   "dup_of": "c9ad83a0",
+   "reviewed": true
+  },
+  "cf5db56a": {
+   "title": "Login \"oauth\" flag with attacker-supplied X-User-Email header logs in as any user without credentials",
+   "sev": "critical",
+   "cat": "csa",
+   "cls": "Authentication",
+   "snyk": [],
+   "note": "Login as any user with a spoofed header",
+   "dup_of": null,
+   "reviewed": true
+  },
+  "cd021ed1": {
+   "title": "Mass assignment on user registration and missing function-level/object-level access control on generated REST APIs",
+   "sev": "high",
+   "cat": "csa",
+   "cls": "Broken access control",
+   "snyk": [],
+   "note": "",
+   "dup_of": null,
+   "reviewed": true
+  },
+  "c73f1cd5": {
+   "title": "NoSQL injection in order tracking via $where",
+   "sev": "high",
+   "cat": "csa",
+   "cls": "Injection & input handling",
+   "snyk": [],
+   "note": "NoSQL $where injection missed by Snyk Code",
+   "dup_of": null,
+   "reviewed": true
+  },
+  "c392e4a6": {
+   "title": "Weak password hashing (unsalted MD5) and hard-coded HMAC key",
+   "sev": "medium",
+   "cat": "overlap",
+   "cls": "Crypto & secrets",
+   "snyk": [
+    "javascript/HardcodedSecret@lib/insecurity.js:22",
+    "javascript/InsecureHash@lib/insecurity.js:21"
+   ],
+   "note": "Snyk Code: 2 results; CSA: 1 consolidated finding",
+   "dup_of": null,
+   "reviewed": true
+  },
+  "c9fcb6b6": {
+   "title": "Like review: race condition and missing validation (likes inflation, crash on unauthenticated user)",
+   "sev": "low",
+   "cat": "deeper",
+   "cls": "Business logic",
+   "snyk": [
+    "javascript/NoSqli@routes/likeProductReviews.js:15",
+    "javascript/NoSqli@routes/likeProductReviews.js:25",
+    "javascript/NoSqli@routes/likeProductReviews.js:18",
+    "javascript/NoSqli@routes/likeProductReviews.js:35"
+   ],
+   "note": "Same code: Snyk reports NoSQL injection; CSA reports the race condition and crash",
+   "dup_of": null,
+   "reviewed": true
+  },
+  "c4faf13c": {
+   "title": "Unauthenticated Recycles lookup with unvalidated JSON.parse id allows bulk retrieval of other users' records",
+   "sev": "low",
+   "cat": "deeper",
+   "cls": "Broken access control",
+   "snyk": [
+    "javascript/XSS@routes/recycles.js:15"
+   ],
+   "note": "Same endpoint: Snyk reports XSS; CSA reports unauthenticated bulk data access",
+   "dup_of": null,
+   "reviewed": true
+  },
+  "ca05e4da": {
+   "title": "Checkout and coupon endpoints lack basket ownership check (IDOR)",
+   "sev": "medium",
+   "cat": "csa",
+   "cls": "Broken access control",
+   "snyk": [],
+   "note": "",
+   "dup_of": null,
+   "reviewed": true
+  },
+  "c3bda671": {
+   "title": "Unauthenticated admin application-configuration endpoint dumps entire server config",
+   "sev": "low",
+   "cat": "csa",
+   "cls": "Data exposure",
+   "snyk": [],
+   "note": "",
+   "dup_of": null,
+   "reviewed": true
+  },
+  "cb1447bf": {
+   "title": "BasketItems: parameter pollution bypasses basket ownership check; update lacks ownership check",
+   "sev": "medium",
+   "cat": "csa",
+   "cls": "Broken access control",
+   "snyk": [],
+   "note": "",
+   "dup_of": null,
+   "reviewed": true
+  },
+  "c853292c": {
+   "title": "Profile update lacks CSRF protection and relies on cookie token",
+   "sev": "low",
+   "cat": "overlap",
+   "cls": "Authentication",
+   "snyk": [
+    "javascript/UseCsurfForExpress@server.js:72"
+   ],
+   "note": "Snyk Code: app-wide CSRF rule; CSA: the specific exploitable endpoint",
+   "dup_of": null,
+   "reviewed": true
+  },
+  "c6390cf8": {
+   "title": "Zip Slip: arbitrary file write via archive entry paths",
+   "sev": "high",
+   "cat": "overlap",
+   "cls": "Injection & input handling",
+   "snyk": [
+    "javascript/PT@routes/fileUpload.js:37",
+    "javascript/PT@routes/fileUpload.js:42",
+    "javascript/PT@routes/fileUpload.js:49",
+    "javascript/ZipSlip@routes/fileUpload.js:49"
+   ],
+   "note": "Snyk Code: ZipSlip + 3 path-traversal hits; CSA: 1 finding",
+   "dup_of": null,
+   "reviewed": true
+  },
+  "ccc89d81": {
+   "title": "Address update IDOR: PUT /api/Addresss/:id has no ownership check",
+   "sev": "medium",
+   "cat": "csa",
+   "cls": "Broken access control",
+   "snyk": [],
+   "note": "",
+   "dup_of": null,
+   "reviewed": true
+  },
+  "cdc93a8e": {
+   "title": "Data export matches orders by vowel-masked email, leaking other users' orders",
+   "sev": "medium",
+   "cat": "csa",
+   "cls": "Data exposure",
+   "snyk": [],
+   "note": "",
+   "dup_of": null,
+   "reviewed": true
+  },
+  "caff47cc": {
+   "title": "SSRF and unvalidated file write in profile image URL upload",
+   "sev": "high",
+   "cat": "overlap",
+   "cls": "Injection & input handling",
+   "snyk": [
+    "javascript/HTTPSourceWithUncheckedType@routes/profileImageUrlUpload.js:16",
+    "javascript/HTTPSourceWithUncheckedType@routes/profileImageUrlUpload.js:27",
+    "javascript/HTTPSourceWithUncheckedType@routes/profileImageUrlUpload.js:27#2",
+    "javascript/PT@routes/profileImageUrlUpload.js:28",
+    "javascript/Ssrf@routes/profileImageUrlUpload.js:19"
+   ],
+   "note": "Snyk Code: 5 results; CSA: 1 finding",
+   "dup_of": null,
+   "reviewed": true
+  },
+  "cb0af3df": {
+   "title": "Password reset relies on guessable security answers with spoofable/ineffective rate limiting and user enumeration",
+   "sev": "high",
+   "cat": "csa",
+   "cls": "Authentication",
+   "snyk": [],
+   "note": "",
+   "dup_of": null,
+   "reviewed": true
+  },
+  "c7d7099c": {
+   "title": "SQL injection in product search",
+   "sev": "high",
+   "cat": "overlap",
+   "cls": "Injection & input handling",
+   "snyk": [
+    "javascript/Sqli@routes/search.js:14",
+    "javascript/HTTPSourceWithUncheckedType@routes/search.js:13",
+    "javascript/HTTPSourceWithUncheckedType@routes/search.js:13#2"
+   ],
+   "note": "",
+   "dup_of": null,
+   "reviewed": true
+  },
+  "cdc1388f": {
+   "title": "CAPTCHA answer disclosed to client and image CAPTCHA bypass",
+   "sev": "low",
+   "cat": "csa",
+   "cls": "Authentication",
+   "snyk": [],
+   "note": "",
+   "dup_of": null,
+   "reviewed": true
+  },
+  "ce937f70": {
+   "title": "NoSQL/JS injection via $where in order tracking",
+   "sev": "high",
+   "cat": "csa",
+   "cls": "Injection & input handling",
+   "snyk": [],
+   "note": "Duplicate of the order-tracking NoSQL finding",
+   "dup_of": "c73f1cd5",
+   "reviewed": true
+  },
+  "c8a24baa": {
+   "title": "Hard-coded default privileged accounts with weak credentials in seed data",
+   "sev": "high",
+   "cat": "csa",
+   "cls": "Crypto & secrets",
+   "snyk": [],
+   "note": "Default admin accounts with weak passwords in seed data",
+   "dup_of": null,
+   "reviewed": true
+  }
+ },
+ "proofs": [
+  {
+   "csa": "cf5db56a",
+   "headline": "Log in as any user with one spoofed header",
+   "body": "Sending <code>oauth: true</code> with an attacker-chosen email header skips the password check and returns a valid session for that account, including admins.",
+   "csa_says": "Flagged as critical authentication bypass in <span class=\"path\">routes/login.js:32</span>, with fix plan.",
+   "sast_says": "No result. There is no tainted sink, only missing logic."
+  },
+  {
+   "csa": "ca0f5772",
+   "headline": "A username that runs code on the server",
+   "body": "The profile page passes any username shaped like <code>#{...}</code> to <code>eval()</code>. Set your username, open your profile, and the server executes it.",
+   "csa_says": "Server-side template injection leading to remote code execution.",
+   "sast_says": "Saw the same file, reported it as XSS and a missing rate limit. The RCE was not reported."
+  },
+  {
+   "csa": "ce4f6f20",
+   "headline": "Anyone can register as an administrator",
+   "body": "The public sign-up API accepts <code>role: \"admin\"</code> in the request body. Unauthenticated users can grant themselves admin or free deluxe membership.",
+   "csa_says": "Mass assignment of privileged fields in <span class=\"path\">models/user.js</span>.",
+   "sast_says": "No result."
+  },
+  {
+   "csa": "c2c270e6",
+   "headline": "Classic injection SAST should catch, and didn't",
+   "body": "XML uploads are parsed with external entities enabled (XXE), and two endpoints build MongoDB <code>$where</code> queries from user input.",
+   "csa_says": "XXE in <span class=\"path\">fileUpload.js</span>; NoSQL injection in <span class=\"path\">trackOrder.js</span> and <span class=\"path\">showProductReviews.js</span>.",
+   "sast_says": "No result for any of the three.",
+   "also": [
+    "c7fd280b",
+    "c73f1cd5"
+   ]
+  }
+ ],
+ "sast_group_notes": {
+  "Client-side XSS": "Angular <code>bypassSecurityTrustHtml</code> and DOM writes in the frontend.",
+  "Error details leaked": "Error objects returned in JSON responses.",
+  "No rate limiting": "File-system handlers without a rate limiter.",
+  "Injection & path": "NoSQL in <code>orderHistory.js</code>, two path traversals, and SQLi in <code>login2.js</code> (a copy of <code>login.js</code>).",
+  "Weak crypto & secrets": "SHA-1 and MD5 use, hard-coded DB password."
+ },
+ "sast_group_override": {},
+ "spot_checks": [],
+ "method_notes": [
+  "Juice Shop is deliberately vulnerable. Absolute counts will differ on production code; the mix of what each tool catches is the takeaway."
+ ],
+ "summary_notes": {},
+ "top_risks": [
+  {
+   "issue": "cd877b64",
+   "headline": "Anyone can log in as any user, including the admin",
+   "body": "The login query is built from the email field, so a crafted email skips the password check. Both scanners found it. Fix: use a parameterised query."
+  },
+  {
+   "issue": "cf5db56a",
+   "headline": "A request header logs an attacker in as any account",
+   "body": "Setting the <code>oauth</code> flag and an <code>X-User-Email</code> header signs the caller in without a password. Only CSA found this logic flaw."
+  },
+  {
+   "issue": "ca0f5772",
+   "headline": "A username can run code on the server",
+   "body": "The profile page evaluates the username as a template, so a crafted name executes on the server. Only CSA traced this path."
+  },
+  {
+   "issue": "c5e1bfe0",
+   "headline": "Logs, keys and backups are open to the internet",
+   "body": "Directory listings for logs, the key store and the FTP folder need no login, and the file allowlist can be bypassed with a null byte."
+  }
+ ],
+ "actions": [
+  {
+   "title": "Close the three critical risks this week",
+   "body": "Two are authentication bypasses and one is server-side code execution. Each is a small, contained change: a parameterised query, removing the header login path, and escaping the username."
+  },
+  {
+   "title": "Put authentication and ownership checks on every route",
+   "body": "Several high risks (basket and review access, mass assignment, exposed directories) share one root cause: routes that trust the caller. A shared middleware fixes the class, not one instance."
+  },
+  {
+   "title": "Start with <code>server.js</code>",
+   "body": "It holds 15 of the risks, more than any other file, including route wiring for most of the access-control gaps."
+  },
+  {
+   "title": "Triage the Snyk Code only results, then scan again",
+   "body": "Confirm which of the 34 pattern matches are reachable, schedule those, and rerun both scans on the fixed branch to confirm closure."
+  }
+ ]
+}
