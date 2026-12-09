@@ -1,0 +1,19 @@
+{
+ "_comment": "Risk-report numbers for juice-shop from the reviewed decisions.json. aggregate.py must reproduce them within the tolerance. Snyk Code results are grouped into vulnerabilities from the results alone (common.group_sast).",
+ "tolerance": 2,
+ "combined": {
+  "raw_total": 247,
+  "issues": 62,
+  "crit_high": 28,
+  "by_source.both": 9,
+  "by_source.csa": 30,
+  "by_source.snyk-code": 23,
+  "sast_excluded": 149,
+  "sast_merged": 22
+ },
+ "csa-only": {
+  "csa_raw": 41,
+  "issues": 39,
+  "crit_high": 21
+ }
+}

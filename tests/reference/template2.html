@@ -1,0 +1,356 @@
+<title>Rift Run Two vs SAST</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;900&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+__CSS__
+:root { --iac: #2FA7C9; }
+.m-iac { color: var(--iac); }
+.m-new { color: #F5C24B; }
+.newgrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.newcol { display: grid; gap: 10px; align-content: start; min-width: 0; }
+.newcol h3 { font-size: 17px; font-weight: 600; display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.newcol h3 .num { color: var(--fg-3); font-weight: 500; font-size: 14px; }
+.nf { background: var(--glass); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; display: grid; gap: 8px; min-width: 0; }
+.nf .t { font-weight: 500; font-size: 14.5px; line-height: 1.35; }
+.nf .tags { display: flex; flex-wrap: wrap; gap: 6px; }
+.delta { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.delta > div { border: 1px solid var(--line); border-radius: 16px; padding: 22px; display: grid; gap: 10px; align-content: start; min-width: 0; }
+.delta h3 { font-size: 18px; font-weight: 600; }
+.delta .big { font-size: 40px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
+.delta ul { margin: 0; padding-left: 18px; color: var(--fg-2); font-size: 14px; display: grid; gap: 6px; }
+.delta p { color: var(--fg-2); font-size: 14px; }
+@media (max-width: 960px) { .newgrid, .delta { grid-template-columns: 1fr; } }
+</style>
+
+<header class="hero">
+  <div class="wrap">
+    <div class="eyebrow">Customer Advisory Board &middot; Rift second run</div>
+    <h1>Run two found <span class="grad">14 more risks.</span></h1>
+    <p class="lede">A second Rift scan of the same code returned 50 distinct findings, up from 39. The 14 new ones reach into the Angular frontend and the cloud and container configuration, and 70% of the 50 still have no Snyk Code equivalent.</p>
+    <div class="scan-meta">
+      <span>Target <b>OWASP Juice Shop</b></span>
+      <span>Rift run 2 <b>59 findings</b>, scan ca5f1dfc</span>
+      <span>Rift run 1 <b>41 findings</b>, scan 8a7f9b74</span>
+      <span>Snyk Code <b>57 results</b> (test files excluded)</span>
+    </div>
+  </div>
+</header>
+
+<main>
+<section>
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="eyebrow">The headline</div>
+      <h2>More coverage on the second pass</h2>
+    </div>
+    <div class="kpis">
+      <div class="kpi hero-kpi">
+        <div class="big num">50<small> vs 39</small></div>
+        <div class="lbl">Distinct findings, run 2 vs run 1</div>
+        <div class="sub">59 raw findings, after removing 9 that repeat each other.</div>
+      </div>
+      <div class="kpi">
+        <div class="big num">14</div>
+        <div class="lbl">New findings in run 2</div>
+        <div class="sub">5 in the frontend, 5 in cloud and container config, 4 on the server.</div>
+      </div>
+      <div class="kpi">
+        <div class="big num">35<small> / 50</small></div>
+        <div class="lbl">No Snyk Code equivalent</div>
+        <div class="sub">30 in application code, plus 5 config issues SAST doesn't scan.</div>
+      </div>
+      <div class="kpi">
+        <div class="big num">53</div>
+        <div class="lbl">Distinct risks across both runs</div>
+        <div class="sub">Run 1's 39 plus the 14 that only run 2 reported.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="eyebrow">Run over run</div>
+      <h2>What the second run added</h2>
+      <p>Most of run 1 came back, and run 2 extended into parts of the stack the first run didn't report on.</p>
+    </div>
+    <div class="two">
+      <div class="chart-card">
+        <h3>Run 1 and run 2, finding by finding</h3>
+        <div class="legend" id="legR"></div>
+        <div class="svgbox" id="chartR"></div>
+        <p class="cap">34 of run 1's 39 findings came back. Run 2 split three of them into two findings each, so they appear as 36 there.</p>
+      </div>
+      <div class="chart-card">
+        <h3>Where the 14 new findings are</h3>
+        <div class="legend" id="legN"></div>
+        <div class="svgbox" id="chartN"></div>
+        <p class="cap">Run 1 reported nothing in the frontend or the infrastructure files. Run 2 reported 10 findings there.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="eyebrow">New in run 2</div>
+      <h2>The 14 additional findings</h2>
+      <p>Grouped by where they live. Each tag shows whether Snyk Code reported the same issue.</p>
+    </div>
+    <div class="newgrid" id="newgrid"></div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="eyebrow">Run 2 vs Snyk Code</div>
+      <h2>59 Rift findings, 57 SAST results, different risks</h2>
+      <p>Snyk Code reports one result per matching code location. Rift reports one finding per exploitable weakness.</p>
+    </div>
+    <div class="two">
+      <div class="chart-card">
+        <h3>What each scanner hands your team</h3>
+        <div class="legend" id="legA"></div>
+        <div class="svgbox" id="chartA"></div>
+        <p class="cap">Snyk Code bars count SARIF results; Rift bars count findings. 32 SAST results map onto 15 Rift findings.</p>
+      </div>
+      <div class="chart-card">
+        <h3>Run 2's 50 findings by risk category</h3>
+        <div class="legend" id="legB"></div>
+        <div class="svgbox" id="chartB"></div>
+        <p class="cap">Overlap with Snyk Code is concentrated in injection. Authentication, access control and data exposure are almost entirely Rift's. Cloud and container findings fall outside what SAST scans.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="eyebrow">Run-to-run differences</div>
+      <h2>What changed between the two runs</h2>
+      <p>Rift reasons about the code rather than applying fixed rules, so two runs don't return identical lists. These are the differences to know about.</p>
+    </div>
+    <div class="delta" id="delta"></div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="eyebrow">The full ledger</div>
+      <h2>All 50 run-2 findings, matched against Snyk Code</h2>
+      <p>Select a row for Rift's description, its fix plan, and what Snyk Code reported at the same location.</p>
+    </div>
+    <div class="filters" id="filters" role="group" aria-label="Filter findings"></div>
+    <div class="tablebox">
+      <table>
+        <thead><tr><th>Finding</th><th>Severity</th><th>Category</th><th>Snyk Code</th><th>Run 1</th></tr></thead>
+        <tbody id="ledger"></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="eyebrow">For completeness</div>
+      <h2>What Snyk Code found that Rift run 2 did not</h2>
+      <p>25 of Snyk Code's 57 results had no run-2 counterpart, down from 28 against run 1, since run 2 picked up three frontend XSS sinks. The rest are mostly frontend XSS and hygiene.</p>
+    </div>
+    <div class="sonly">
+      <div><div class="c">7</div><div class="t">Client-side XSS</div><div class="d">Remaining <code>bypassSecurityTrustHtml</code> and DOM writes in the frontend.</div></div>
+      <div><div class="c">6</div><div class="t">Error details leaked</div><div class="d">Error objects returned in JSON responses.</div></div>
+      <div><div class="c">5</div><div class="t">No rate limiting</div><div class="d">File-system handlers without a rate limiter.</div></div>
+      <div><div class="c">4</div><div class="t">Injection &amp; path</div><div class="d">NoSQL in <code>orderHistory.js</code>, two path traversals, and SQLi in <code>login2.js</code> (a copy of <code>login.js</code>).</div></div>
+      <div><div class="c">3</div><div class="t">Weak crypto &amp; secrets</div><div class="d">SHA-1 and MD5 use, hard-coded DB password.</div></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="eyebrow">Method</div>
+      <h2>How this comparison was built</h2>
+    </div>
+    <div class="method">
+      <ul>
+        <li>Inputs: <code>rift-output-2nd-run.json</code> (59 findings), <code>rift-output.json</code> (41) and <code>snyk-code-output.json</code> (SARIF), from the same working copy.</li>
+        <li>Nine run-2 findings repeat another run-2 finding (for example two JWT algorithm-confusion entries) and were merged into it, keeping the higher severity. That leaves 50.</li>
+        <li>Run-2 findings were matched to run 1 by the weakness and code location, not by title, since Rift words its titles differently on each run.</li>
+      </ul>
+      <ul>
+        <li>149 Snyk Code results in test code were excluded, leaving 57. Matching to Snyk Code is by file, line and weakness class, reviewed by hand.</li>
+        <li>Cloud and container findings (Terraform, Kubernetes, Dockerfile) are outside Snyk Code's scope. Snyk IaC and Snyk Container cover those files, and weren't part of this comparison.</li>
+        <li>Juice Shop is deliberately vulnerable, so absolute counts are high. The mix of what each tool catches is the takeaway.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+</main>
+<footer><div class="wrap">Prepared for the Snyk Customer Advisory Board. Source data: two Rift scans and one Snyk Code scan, December 2026.</div></footer>
+
+<div class="tip" id="tip" hidden></div>
+
+<script>
+const DATA = __DATA__;
+const C = { rift: '#A36BFF', both: '#E04F9E', sast: '#E0703A', iac: '#2FA7C9', neutral: '#4A4258', fg: '#FFFFFF', fg2: '#CACACA', fg3: '#9A93A8', grid: 'rgba(255,255,255,0.08)', ink: '#0B0613' };
+const NS = 'http://www.w3.org/2000/svg';
+const tip = document.getElementById('tip');
+function el(tag, attrs, parent) { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; }
+function h(tag, text, cls) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+function showTip(e, title, body) { tip.innerHTML = '<b></b><span></span>'; tip.firstChild.textContent = title; tip.lastChild.textContent = body; tip.hidden = false; moveTip(e); }
+function moveTip(e) { const w = tip.offsetWidth; tip.style.left = Math.min(e.clientX + 14, window.innerWidth - w - 12) + 'px'; tip.style.top = (e.clientY + 16) + 'px'; }
+function hideTip() { tip.hidden = true; }
+function bindTip(node, title, body) { node.setAttribute('tabindex', '0'); node.setAttribute('class', 'seg'); node.setAttribute('aria-label', title + ': ' + body);
+  node.addEventListener('mouseenter', e => showTip(e, title, body)); node.addEventListener('mousemove', moveTip); node.addEventListener('mouseleave', hideTip);
+  node.addEventListener('focus', () => { const r = node.getBoundingClientRect(); showTip({ clientX: r.left, clientY: r.top }, title, body); }); node.addEventListener('blur', hideTip); }
+function legend(id, items) { const L = document.getElementById(id); items.forEach(([c, t, hatch]) => { const s = document.createElement('span'); const sw = document.createElement('i'); sw.className = 'sw'; sw.style.background = hatch ? `repeating-linear-gradient(45deg, ${c} 0 3px, ${C.ink} 3px 5px)` : c; s.appendChild(sw); s.appendChild(document.createTextNode(t)); L.appendChild(s); }); }
+
+/* rows: [{name, unit, segs:[{v,c,t,d,label?}]}] */
+function stacked(id, rows, opt) {
+  const W = 1000, padL = opt.padL || 110, padR = 90, barH = opt.barH || 44, gap = opt.gap || 34, top = 8, max = opt.max;
+  const H = top + rows.length * barH + (rows.length - 1) * gap + 34;
+  const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': opt.aria }, document.getElementById(id));
+  const d = el('defs', {}, svg); const p = el('pattern', { id: id + 'h', width: 6, height: 6, patternUnits: 'userSpaceOnUse', patternTransform: 'rotate(45)' }, d); el('rect', { width: 6, height: 6, fill: C.rift }, p); el('rect', { width: 2, height: 6, fill: C.ink, 'fill-opacity': 0.55 }, p);
+  const x = v => padL + (v / max) * (W - padL - padR);
+  opt.ticks.forEach(t => { el('line', { x1: x(t), x2: x(t), y1: 0, y2: H - 26, stroke: C.grid }, svg); el('text', { x: x(t), y: H - 6, fill: C.fg3, 'font-size': 13, 'text-anchor': 'middle' }, svg).textContent = t; });
+  rows.forEach((r, i) => {
+    const y = top + i * (barH + gap);
+    el('text', { x: padL - 14, y: y + barH / 2 + 5, fill: C.fg, 'font-size': opt.labelSize || 15, 'font-weight': opt.labelWeight || 600, 'text-anchor': 'end' }, svg).textContent = r.name;
+    const segs = r.segs.filter(s => s.v > 0); let acc = 0; const total = segs.reduce((a, s) => a + s.v, 0);
+    segs.forEach((s, j) => {
+      const last = j === segs.length - 1;
+      const x0 = x(acc) + (j ? 1 : 0), x1 = x(acc + s.v) - (last ? 0 : 1);
+      const g = el('g', {}, svg); const fill = s.c === 'hatch' ? `url(#${id}h)` : s.c;
+      el('rect', { x: x0, y, width: Math.max(1, x1 - x0), height: barH, rx: last ? 4 : 0, fill }, g);
+      if (last && segs.length > 1) el('rect', { x: x0, y, width: Math.min(6, x1 - x0), height: barH, fill }, g);
+      if (s.c !== 'hatch' && x1 - x0 > 24) el('text', { x: (x0 + x1) / 2, y: y + barH / 2 + 5, fill: '#fff', 'font-size': 13.5, 'font-weight': 600, 'text-anchor': 'middle' }, g).textContent = s.v;
+      bindTip(g, s.t, s.d); acc += s.v;
+    });
+    el('text', { x: x(total) + 10, y: y + barH / 2 + 5, fill: C.fg2, 'font-size': 13.5 }, svg).textContent = total + (r.unit ? ' ' + r.unit : '');
+  });
+}
+
+const F = DATA.rift, NEWF = F.filter(f => f.new);
+const nameOf = f => f.title;
+
+// Run over run
+legend('legR', [[C.rift, 'Found in both runs'], [C.sast, 'Run 1 only'], [C.iac, 'New in run 2'], [C.neutral, 'Duplicates within the run']]);
+stacked('chartR', [
+  { name: 'Run 1', unit: 'findings', segs: [
+    { v: 34, c: C.rift, t: 'Came back in run 2', d: '34 of run 1\'s 39 distinct findings' },
+    { v: 5, c: C.sast, t: 'Not reported in run 2', d: DATA.missing.map(m => m.title).join(' · ') },
+    { v: 2, c: C.neutral, t: 'Duplicates', d: '2 repeated findings in run 1' } ] },
+  { name: 'Run 2', unit: 'findings', segs: [
+    { v: 36, c: C.rift, t: 'Also in run 1', d: '36 findings covering 34 run-1 findings (3 were split in two)' },
+    { v: 14, c: C.iac, t: 'New in run 2', d: NEWF.map(nameOf).join(' · ') },
+    { v: 9, c: C.neutral, t: 'Duplicates', d: '9 run-2 findings repeat another run-2 finding' } ] }
+], { max: 60, ticks: [0, 10, 20, 30, 40, 50, 60], aria: 'Run 1 41 findings versus run 2 59 findings' });
+
+// New by area
+const area = f => f.cls === 'Cloud & container config' ? 'Cloud & container' : (f.files.some(p => p.startsWith('frontend/')) && !f.files.some(p => p.startsWith('routes/')) ? 'Frontend' : 'Server');
+const areas = ['Frontend', 'Cloud & container', 'Server'];
+legend('legN', [[C.rift, 'No Snyk Code equivalent'], [C.both, 'Snyk Code also flagged'], [C.iac, 'Outside Snyk Code\'s scope']]);
+stacked('chartN', areas.map(a => { const fs = NEWF.filter(f => area(f) === a); const g = k => fs.filter(f => f.cat === k);
+  return { name: a, segs: [
+    { v: g('rift').length, c: C.rift, t: a + ': no Snyk Code equivalent', d: g('rift').map(nameOf).join(' · ') },
+    { v: g('overlap').length, c: C.both, t: a + ': Snyk Code also flagged', d: g('overlap').map(nameOf).join(' · ') },
+    { v: g('iac').length, c: C.iac, t: a + ': outside Snyk Code\'s scope', d: g('iac').map(nameOf).join(' · ') } ] }; }),
+  { max: 6, ticks: [0, 1, 2, 3, 4, 5, 6], padL: 170, barH: 34, gap: 18, labelSize: 14.5, labelWeight: 400, aria: 'New findings by area' });
+
+// New cards
+(function () {
+  const G = document.getElementById('newgrid'); const sevR = { critical: 0, high: 1, medium: 2, low: 3 };
+  const tag = { rift: ['Snyk Code: not found', 'm-rift'], overlap: ['Snyk Code: also found', 'm-overlap'], iac: ['Outside SAST scope', 'm-iac'] };
+  areas.forEach(a => { const fs = NEWF.filter(f => area(f) === a).sort((x, y) => sevR[x.sev] - sevR[y.sev]);
+    const col = h('div', null, 'newcol'); const hd = h('h3', a); hd.appendChild(h('span', fs.length + ' findings', 'num')); col.appendChild(hd);
+    fs.forEach(f => { const c = h('div', null, 'nf'); c.appendChild(h('div', f.title, 't')); const t = h('div', null, 'tags'); t.appendChild(h('span', f.sev, 'pill sev-' + f.sev)); t.appendChild(h('span', tag[f.cat][0], 'pill ' + tag[f.cat][1])); c.appendChild(t); col.appendChild(c); });
+    G.appendChild(col); });
+})();
+
+// vs Snyk Code
+legend('legA', [[C.both, 'Found by both'], [C.rift, 'Rift only'], [C.iac, 'Rift, outside SAST scope'], [C.sast, 'Snyk Code only'], [C.neutral, 'Rift duplicates']]);
+const cnt = k => F.filter(f => f.cat === k).length;
+stacked('chartA', [
+  { name: 'Snyk Code', unit: 'results', segs: [
+    { v: DATA.snyk_matched, c: C.both, t: 'Results Rift also covers', d: DATA.snyk_matched + ' results that map onto 15 run-2 findings' },
+    { v: DATA.snyk_only.length, c: C.sast, t: 'Results Rift did not report', d: DATA.snyk_only.length + ' results, mostly frontend XSS and hygiene' } ] },
+  { name: 'Rift run 2', unit: 'findings', segs: [
+    { v: cnt('overlap') + cnt('deeper'), c: C.both, t: 'Findings Snyk Code also flagged', d: '15 findings at locations Snyk Code reported, 2 of them a more serious issue than Snyk Code named' },
+    { v: cnt('rift'), c: C.rift, t: 'Findings only Rift reported', d: cnt('rift') + ' findings in application code with no SAST equivalent' },
+    { v: cnt('iac'), c: C.iac, t: 'Cloud & container findings', d: 'Terraform, Kubernetes and Dockerfile issues, outside Snyk Code\'s scope' },
+    { v: DATA.dups, c: C.neutral, t: 'Duplicates', d: '9 findings that repeat another run-2 finding' } ] }
+], { max: 60, ticks: [0, 10, 20, 30, 40, 50, 60], aria: 'Snyk Code 57 results versus Rift run 2 59 findings' });
+
+// categories
+(function () {
+  const cats = {}; F.forEach(f => { cats[f.cls] = cats[f.cls] || { rift: [], deeper: [], overlap: [], iac: [] }; cats[f.cls][f.cat].push(f.title); });
+  const rows = Object.entries(cats).map(([k, v]) => ({ k, v, t: v.rift.length + v.deeper.length + v.overlap.length + v.iac.length })).sort((a, b) => b.t - a.t);
+  const nm = { rift: 'Rift only', deeper: 'Same code, Rift found the bigger issue', overlap: 'Same flaw, both found', iac: 'Outside Snyk Code\'s scope' };
+  const col = { rift: C.rift, deeper: 'hatch', overlap: C.both, iac: C.iac };
+  legend('legB', [[C.rift, nm.rift], [C.rift, nm.deeper, true], [C.both, nm.overlap], [C.iac, nm.iac]]);
+  const list = a => a.slice(0, 4).join(' · ') + (a.length > 4 ? ` · +${a.length - 4} more` : '');
+  stacked('chartB', rows.map(r => ({ name: r.k, segs: ['rift', 'deeper', 'overlap', 'iac'].map(o => ({ v: r.v[o].length, c: col[o], t: `${r.k}: ${r.v[o].length} ${nm[o].toLowerCase()}`, d: list(r.v[o]) })) })),
+    { max: 12, ticks: [0, 2, 4, 6, 8, 10, 12], padL: 220, barH: 28, gap: 14, labelSize: 14.5, labelWeight: 400, aria: 'Run 2 findings by category and overlap with Snyk Code' });
+})();
+
+// deltas
+(function () {
+  const D = document.getElementById('delta');
+  const sevChanges = F.filter(f => f.r1sev.length && f.r1sev[0] !== f.sev);
+  const boxes = [
+    ['Not reported again', DATA.missing.length, 'Run-1 findings with no run-2 counterpart:', DATA.missing.map(m => `${m.title.split(':')[0].split(' (')[0]} (${m.sev})`)],
+    ['Severity re-rated', sevChanges.length, 'Same issue, different severity between runs:', sevChanges.map(f => `${f.title.split(' (')[0].split(':')[0]}: ${f.r1sev[0]} → ${f.sev}`)],
+    ['Repeated within run 2', DATA.dups, 'Run 2 listed some issues twice under different titles, for example JWT algorithm confusion and the x-user-email login bypass. They were merged for this analysis.', []]
+  ];
+  boxes.forEach(([t, n, p, items]) => { const b = h('div'); b.appendChild(h('div', n, 'big')); b.appendChild(h('h3', t)); b.appendChild(h('p', p)); if (items.length) { const u = h('ul'); items.forEach(i => u.appendChild(h('li', i))); b.appendChild(u); } D.appendChild(b); });
+})();
+
+// ledger
+(function () {
+  const sevRank = { critical: 0, high: 1, medium: 2, low: 3 }, catRank = { rift: 0, iac: 1, deeper: 2, overlap: 3 };
+  const label = { rift: 'Not found', deeper: 'Same code, different issue', overlap: 'Also found', iac: 'Out of scope' };
+  const items = F.slice().sort((a, b) => sevRank[a.sev] - sevRank[b.sev] || catRank[a.cat] - catRank[b.cat]);
+  const filters = [['all', 'All findings'], ['new', 'New in run 2'], ['rift', 'Rift only'], ['deeper', 'Rift went deeper'], ['overlap', 'Both found'], ['iac', 'Cloud & container']];
+  const match = (i, k) => k === 'all' || (k === 'new' ? i.new : i.cat === k);
+  const Fl = document.getElementById('filters'), T = document.getElementById('ledger');
+  let current = 'all';
+  try { const s = localStorage.getItem('ledger2Filter'); if (s && filters.some(f => f[0] === s)) current = s; } catch (e) {}
+  filters.forEach(([k, t]) => { const b = h('button', null, 'chip'); b.type = 'button'; b.id = 'f-' + k; b.dataset.k = k; b.appendChild(h('span', t)); b.appendChild(h('span', items.filter(i => match(i, k)).length, 'n'));
+    b.addEventListener('click', () => { current = k; try { localStorage.setItem('ledger2Filter', k); } catch (e) {} render(); }); Fl.appendChild(b); });
+  function render() {
+    [...Fl.children].forEach(b => b.setAttribute('aria-pressed', b.dataset.k === current));
+    T.innerHTML = '';
+    items.filter(i => match(i, current)).forEach(i => {
+      const tr = h('tr', null, 'row'); tr.tabIndex = 0; tr.setAttribute('aria-expanded', 'false');
+      const td1 = h('td'); td1.appendChild(h('span', '›', 'caret')); td1.appendChild(document.createTextNode(i.title)); const p = h('div', i.files.join(', '), 'path'); p.style.marginTop = '4px'; p.style.fontWeight = '400'; td1.appendChild(p);
+      const td2 = h('td'); td2.appendChild(h('span', i.sev, 'pill sev-' + i.sev));
+      const td4 = h('td'); td4.appendChild(h('span', label[i.cat], 'pill m-' + i.cat));
+      const td5 = h('td'); td5.appendChild(i.new ? h('span', 'New', 'pill m-new') : h('span', 'Also found', 'pill m-rift'));
+      tr.append(td1, td2, h('td', i.cls), td4, td5);
+      const dr = h('tr', null, 'detail'); dr.hidden = true; const dtd = h('td'); dtd.colSpan = 5; const g = h('div', null, 'dgrid');
+      const a = h('div'); a.appendChild(h('h4', 'What Rift found')); a.appendChild(h('p', i.desc));
+      if (i.dupcount) { const x = h('p', `Run 2 also listed this ${i.dupcount === 1 ? 'once more' : i.dupcount + ' more times'} under another title.`); x.style.marginTop = '10px'; x.style.color = 'var(--fg-3)'; a.appendChild(x); }
+      const b = h('div'); b.appendChild(h('h4', 'Rift fix plan')); b.appendChild(h('p', i.fix));
+      const s = h('h4', 'Snyk Code at this location'); s.style.marginTop = '14px'; b.appendChild(s);
+      const note = i.note ? ' ' + i.note + '.' : '';
+      b.appendChild(h('p', i.cat === 'iac' ? 'Not applicable: Snyk Code does not scan infrastructure files.' : (i.snyk.length ? `${i.snyk.length} result${i.snyk.length > 1 ? 's' : ''}: ${i.snyk.join(', ')}.${note}` : 'No result.' + note)));
+      const r = h('h4', 'Run 1'); r.style.marginTop = '14px'; b.appendChild(r);
+      b.appendChild(h('p', i.r1.length ? i.r1.map((t, k) => `${t} (${i.r1sev[k]})`).join('; ') : 'Not reported in run 1.'));
+      g.append(a, b); dtd.appendChild(g); dr.appendChild(dtd);
+      const toggle = () => { dr.hidden = !dr.hidden; tr.setAttribute('aria-expanded', String(!dr.hidden)); };
+      tr.addEventListener('click', toggle); tr.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); } });
+      T.append(tr, dr);
+    });
+  }
+  render();
+})();
+</script>

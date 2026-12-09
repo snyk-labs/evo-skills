@@ -1,1 +1,3 @@
 tests/isolated/out/
+.snyk-evo/
+__pycache__/

@@ -1,0 +1,470 @@
+<title>Code Scanning Agent vs SAST</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;900&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: single dark column, 1200px max; hero thesis, KPI strip, two charts, proof cards, full ledger, method. Snyk 2026 brand: ink canvas, purple hero hue, fire gradient for emphasis only. */
+:root {
+  color-scheme: dark;
+  --ink: #0B0613;
+  --panel: #14091F;
+  --glass: rgba(255,255,255,0.04);
+  --line: rgba(255,255,255,0.12);
+  --line-soft: rgba(255,255,255,0.07);
+  --fg: #FFFFFF;
+  --fg-2: #CACACA;
+  --fg-3: #9A93A8;
+  --purple: #6F00DD;
+  --rift: #A36BFF;
+  --both: #E04F9E;
+  --sast: #E0703A;
+  --neutral: #4A4258;
+  --crit: #FF5C6C;
+  --high: #FF8A4C;
+  --med: #F5C24B;
+  --low: #8FA3BF;
+  --grad-fire: linear-gradient(90deg, #A36BFF 0%, #E04F9E 55%, #F28C38 100%);
+  --sans: "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+}
+* { box-sizing: border-box; }
+html { background: var(--ink); }
+body { background: var(--ink); color: var(--fg); font-family: var(--sans); font-size: 16px; line-height: 1.55; -webkit-font-smoothing: antialiased; }
+.wrap { max-width: 1200px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+h1, h2, h3 { text-wrap: balance; margin: 0; letter-spacing: -0.025em; }
+p { margin: 0; }
+.eyebrow { font-family: var(--mono); font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--fg-3); }
+.grad { background: var(--grad-fire); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.num { font-variant-numeric: tabular-nums; }
+a { color: var(--rift); }
+:focus-visible { outline: 2px solid var(--rift); outline-offset: 2px; border-radius: 4px; }
+
+/* hero */
+.hero { position: relative; overflow: hidden; margin-top: calc(-1 * env(safe-area-inset-top, 0px)); padding-top: calc(env(safe-area-inset-top, 0px) + 72px); padding-bottom: 64px; border-bottom: 1px solid var(--line-soft); }
+.hero::after { content: ""; position: absolute; right: -120px; bottom: -160px; width: 640px; height: 480px; pointer-events: none;
+  background-image: radial-gradient(circle, rgba(163,107,255,0.55) 1.6px, transparent 2px); background-size: 14px 14px;
+  -webkit-mask-image: radial-gradient(ellipse at 70% 80%, #000 0%, rgba(0,0,0,0.6) 35%, transparent 70%); mask-image: radial-gradient(ellipse at 70% 80%, #000 0%, rgba(0,0,0,0.6) 35%, transparent 70%); }
+.hero .wrap { position: relative; z-index: 1; display: grid; gap: 20px; }
+.hero h1 { font-size: clamp(36px, 6vw, 72px); font-weight: 700; line-height: 1.02; max-width: 15ch; }
+.hero .lede { font-size: clamp(17px, 1.6vw, 20px); color: var(--fg-2); max-width: 62ch; }
+.scan-meta { display: flex; flex-wrap: wrap; gap: 8px 20px; font-family: var(--mono); font-size: 12.5px; color: var(--fg-3); }
+.scan-meta b { color: var(--fg-2); font-weight: 500; }
+
+section { padding-block: 72px; border-bottom: 1px solid var(--line-soft); }
+.sec-head { display: grid; gap: 10px; margin-bottom: 32px; max-width: 760px; }
+.sec-head h2 { font-size: clamp(26px, 3vw, 38px); font-weight: 600; line-height: 1.1; }
+.sec-head p { color: var(--fg-2); }
+
+/* KPIs */
+.kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+.kpi { background: var(--glass); border: 1px solid var(--line); border-radius: 16px; padding: 24px; display: grid; gap: 8px; align-content: start; }
+.kpi .big { font-size: clamp(40px, 4.6vw, 60px); font-weight: 700; line-height: 1; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.kpi .big small { font-size: 0.45em; font-weight: 500; color: var(--fg-3); letter-spacing: 0; }
+.kpi .lbl { font-weight: 600; font-size: 15px; }
+.kpi .sub { font-size: 13.5px; color: var(--fg-3); }
+.kpi.hero-kpi { background: linear-gradient(160deg, rgba(111,0,221,0.35), rgba(111,0,221,0.06) 60%); border-color: rgba(163,107,255,0.45); }
+
+/* charts */
+.chart-card { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 28px; display: grid; gap: 18px; min-width: 0; }
+.chart-card h3 { font-size: 20px; font-weight: 600; }
+.chart-card .cap { color: var(--fg-3); font-size: 14px; }
+.legend { display: flex; flex-wrap: wrap; gap: 8px 20px; font-size: 13.5px; color: var(--fg-2); }
+.legend span { display: inline-flex; align-items: center; gap: 8px; }
+.sw { width: 12px; height: 12px; border-radius: 3px; display: inline-block; flex: none; }
+.svgbox { width: 100%; overflow-x: auto; }
+.svgbox svg { display: block; width: 100%; height: auto; min-width: 520px; }
+.svgbox text { font-family: var(--sans); }
+.seg { cursor: default; transition: opacity 120ms var(--ease); }
+.svgbox:hover .seg { opacity: 0.55; }
+.svgbox .seg:hover, .svgbox .seg:focus { opacity: 1; outline: none; }
+.two { display: grid; grid-template-columns: 1fr; gap: 20px; }
+.tip { position: fixed; z-index: 50; pointer-events: none; background: #1E1230; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; font-size: 13px; color: var(--fg); max-width: 300px; box-shadow: 0 8px 30px rgba(0,0,0,0.5); }
+.tip b { display: block; margin-bottom: 2px; }
+.tip span { color: var(--fg-2); }
+
+/* proof cards */
+.proofs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.proof { background: var(--glass); border: 1px solid var(--line); border-radius: 16px; padding: 26px; display: grid; gap: 14px; align-content: start; min-width: 0; }
+.proof h3 { font-size: 21px; font-weight: 600; line-height: 1.2; }
+.proof p { color: var(--fg-2); font-size: 15px; }
+.vs { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.vs > div { border-radius: 10px; padding: 12px 14px; font-size: 13.5px; display: grid; gap: 4px; align-content: start; min-width: 0; }
+.vs .who { font-family: var(--mono); font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; }
+.vs .r { background: rgba(163,107,255,0.10); border: 1px solid rgba(163,107,255,0.35); }
+.vs .r .who { color: var(--rift); }
+.vs .s { background: rgba(255,255,255,0.03); border: 1px solid var(--line); }
+.vs .s .who { color: var(--sast); }
+.vs .s.none { color: var(--fg-3); }
+code, .path { font-family: var(--mono); font-size: 0.88em; color: var(--fg-2); word-break: break-word; }
+
+/* pills */
+.pill { display: inline-flex; align-items: center; gap: 6px; font-family: var(--mono); font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; border-radius: 999px; padding: 3px 9px; border: 1px solid currentColor; white-space: nowrap; }
+.pill::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.sev-critical { color: var(--crit); } .sev-high { color: var(--high); } .sev-medium { color: var(--med); } .sev-low { color: var(--low); }
+.m-rift { color: var(--rift); } .m-deeper { color: #D3B4FF; } .m-overlap { color: var(--both); }
+
+/* advantages */
+.adv { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+.adv > div { border-top: 2px solid var(--purple); padding-top: 16px; display: grid; gap: 8px; align-content: start; }
+.adv h3 { font-size: 18px; font-weight: 600; }
+.adv p { color: var(--fg-2); font-size: 14.5px; }
+
+/* ledger */
+.filters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+.chip { font: 500 13.5px var(--sans); color: var(--fg-2); background: transparent; border: 1px solid var(--line); border-radius: 999px; padding: 7px 14px; cursor: pointer; transition: background 120ms var(--ease), color 120ms var(--ease); }
+.chip:hover { background: rgba(255,255,255,0.06); color: var(--fg); }
+.chip[aria-pressed="true"] { background: var(--fg); color: var(--ink); border-color: var(--fg); }
+.chip .n { font-variant-numeric: tabular-nums; opacity: 0.7; margin-left: 4px; }
+.tablebox { overflow-x: auto; border: 1px solid var(--line); border-radius: 16px; background: var(--panel); }
+table { width: 100%; border-collapse: collapse; font-size: 14px; min-width: 760px; }
+th { text-align: left; font: 500 11.5px var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--fg-3); padding: 14px 16px; border-bottom: 1px solid var(--line); }
+td { padding: 14px 16px; border-bottom: 1px solid var(--line-soft); vertical-align: top; }
+tr.row { cursor: pointer; }
+tr.row:hover td { background: rgba(255,255,255,0.03); }
+tr.row td:first-child { font-weight: 500; }
+tr.detail td { background: rgba(111,0,221,0.07); color: var(--fg-2); font-size: 14px; }
+tr.detail .dgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+tr.detail h4 { margin: 0 0 6px; font: 500 11.5px var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--fg-3); }
+.caret { display: inline-block; width: 14px; color: var(--fg-3); transition: transform 120ms var(--ease); }
+tr.row[aria-expanded="true"] .caret { transform: rotate(90deg); }
+
+/* snyk-only */
+.sonly { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
+.sonly > div { border: 1px solid var(--line); border-radius: 12px; padding: 16px; display: grid; gap: 6px; align-content: start; min-width: 0; }
+.sonly .c { font-size: 30px; font-weight: 700; color: var(--sast); font-variant-numeric: tabular-nums; line-height: 1; }
+.sonly .t { font-weight: 600; font-size: 14.5px; }
+.sonly .d { color: var(--fg-3); font-size: 13px; }
+
+.method { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 40px; color: var(--fg-2); font-size: 14.5px; }
+.method li { margin-bottom: 8px; }
+.method ul { margin: 0; padding-left: 18px; }
+footer { padding-block: 40px; color: var(--fg-3); font-size: 13px; }
+
+@media (max-width: 960px) {
+  .kpis, .adv { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .sonly { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .proofs, .method { grid-template-columns: 1fr; }
+}
+@media (max-width: 560px) {
+  .kpis, .adv, .sonly { grid-template-columns: 1fr; }
+  .vs, tr.detail .dgrid { grid-template-columns: 1fr; }
+  section { padding-block: 52px; }
+  .chart-card { padding: 18px; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+
+<header class="hero">
+  <div class="wrap">
+    <div class="eyebrow">Customer Advisory Board &middot; Scanner head-to-head</div>
+    <h1>The Code Scanning Agent finds the risks <span class="grad">SAST can't see.</span></h1>
+    <p class="lede">We ran Snyk's Code Scanning Agent (CSA) and Snyk Code (traditional SAST) against the same application. CSA returned 39 distinct, exploitable findings with fix plans. Snyk Code returned 57 results on application code, and 7 in 10 of CSA's findings had no SAST equivalent at all.</p>
+    <div class="scan-meta">
+      <span>Target <b>OWASP Juice Shop</b> (Node.js / Express / Angular)</span>
+      <span>Code Scanning Agent <b>41 findings</b>, scan 8a7f9b74</span>
+      <span>Snyk Code <b>v1.1309.0</b>, 57 results (test files excluded)</span>
+    </div>
+  </div>
+</header>
+
+<main>
+<section>
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="eyebrow">The headline</div>
+      <h2>Fewer results, more real risk</h2>
+    </div>
+    <div class="kpis">
+      <div class="kpi hero-kpi">
+        <div class="big num">27<small> / 39</small></div>
+        <div class="lbl">CSA findings SAST missed</div>
+        <div class="sub">69% of CSA's distinct findings had no matching Snyk Code result.</div>
+      </div>
+      <div class="kpi">
+        <div class="big num">14</div>
+        <div class="lbl">Critical &amp; high, CSA only</div>
+        <div class="sub">Including a login-as-anyone bypass and admin self-registration.</div>
+      </div>
+      <div class="kpi">
+        <div class="big num">29<small> &rarr; </small>12</div>
+        <div class="lbl">SAST results consolidated</div>
+        <div class="sub">Where both tools agree, CSA reports 12 findings in place of 29 SAST results.</div>
+      </div>
+      <div class="kpi">
+        <div class="big num">100%</div>
+        <div class="lbl">of CSA findings ship a fix plan</div>
+        <div class="sub">Each one states who can exploit it, how, and what to change.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="eyebrow">Signal vs noise</div>
+      <h2>57 results to triage, or 39 risks to fix</h2>
+      <p>Snyk Code reports one result per code location that matches a rule. CSA reports one finding per exploitable weakness, so a single CSA finding often covers several SAST results.</p>
+    </div>
+    <div class="two">
+      <div class="chart-card">
+        <h3>What each scanner hands your team</h3>
+        <div class="legend" id="legA"></div>
+        <div class="svgbox" id="chartA"></div>
+        <p class="cap">Snyk Code bars count SARIF results; CSA bars count findings. 29 SAST results map onto 12 CSA findings.</p>
+      </div>
+      <div class="chart-card">
+        <h3>Where the coverage gap is: CSA's 39 findings by risk category</h3>
+        <div class="legend" id="legB"></div>
+        <div class="svgbox" id="chartB"></div>
+        <p class="cap">SAST matches source-to-sink patterns, so it overlaps CSA mostly on injection. Access control, authentication, business logic and data exposure need reasoning about intent, and that is where CSA pulls ahead.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="eyebrow">Proof points</div>
+      <h2>Four findings that change the conversation</h2>
+      <p>Each was verified against the source in this repository.</p>
+    </div>
+    <div class="proofs">
+      <article class="proof">
+        <div><span class="pill sev-critical">Critical</span></div>
+        <h3>Log in as any user with one spoofed header</h3>
+        <p>Sending <code>oauth: true</code> with an attacker-chosen email header skips the password check and returns a valid session for that account, including admins.</p>
+        <div class="vs">
+          <div class="r"><span class="who">CSA</span>Flagged as critical authentication bypass in <span class="path">routes/login.js:32</span>, with fix plan.</div>
+          <div class="s none"><span class="who">Snyk Code</span>No result. There is no tainted sink, only missing logic.</div>
+        </div>
+      </article>
+      <article class="proof">
+        <div><span class="pill sev-critical">Critical</span></div>
+        <h3>A username that runs code on the server</h3>
+        <p>The profile page passes any username shaped like <code>#{...}</code> to <code>eval()</code>. Set your username, open your profile, and the server executes it.</p>
+        <div class="vs">
+          <div class="r"><span class="who">CSA</span>Server-side template injection leading to remote code execution.</div>
+          <div class="s"><span class="who">Snyk Code</span>Saw the same file, reported it as XSS and a missing rate limit. The RCE was not reported.</div>
+        </div>
+      </article>
+      <article class="proof">
+        <div><span class="pill sev-high">High</span></div>
+        <h3>Anyone can register as an administrator</h3>
+        <p>The public sign-up API accepts <code>role: "admin"</code> in the request body. Unauthenticated users can grant themselves admin or free deluxe membership.</p>
+        <div class="vs">
+          <div class="r"><span class="who">CSA</span>Mass assignment of privileged fields in <span class="path">models/user.js</span>.</div>
+          <div class="s none"><span class="who">Snyk Code</span>No result.</div>
+        </div>
+      </article>
+      <article class="proof">
+        <div><span class="pill sev-high">High</span></div>
+        <h3>Classic injection SAST should catch, and didn't</h3>
+        <p>XML uploads are parsed with external entities enabled (XXE), and two endpoints build MongoDB <code>$where</code> queries from user input.</p>
+        <div class="vs">
+          <div class="r"><span class="who">CSA</span>XXE in <span class="path">fileUpload.js</span>; NoSQL injection in <span class="path">trackOrder.js</span> and <span class="path">showProductReviews.js</span>.</div>
+          <div class="s none"><span class="who">Snyk Code</span>No result for any of the three.</div>
+        </div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="eyebrow">Why it matters</div>
+      <h2>What CSA adds over traditional SAST</h2>
+    </div>
+    <div class="adv">
+      <div><h3>Finds logic flaws</h3><p>14 of CSA's findings are broken access control, IDOR, or business-logic abuse like negative-quantity checkout and unpaid wallet top-ups. Pattern rules have nothing to match there.</p></div>
+      <div><h3>Rates impact correctly</h3><p>On three shared code paths CSA identified the higher-impact issue, such as RCE where SAST reported XSS.</p></div>
+      <div><h3>Consolidates noise</h3><p>CSA turned 29 overlapping SAST results into 12 findings, for example 5 SSRF and path results into one profile-image finding.</p></div>
+      <div><h3>Explains and fixes</h3><p>Every finding says who can exploit it and what happens next, then gives a concrete remediation plan your developers can act on.</p></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="eyebrow">The full ledger</div>
+      <h2>All 39 CSA findings, matched against Snyk Code</h2>
+      <p>Select a row for CSA's description, its fix plan, and the Snyk Code results at the same location.</p>
+    </div>
+    <div class="filters" id="filters" role="group" aria-label="Filter findings"></div>
+    <div class="tablebox">
+      <table>
+        <thead><tr><th>Finding</th><th>Severity</th><th>Category</th><th>Snyk Code</th></tr></thead>
+        <tbody id="ledger"></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="eyebrow">For completeness</div>
+      <h2>What Snyk Code found that CSA did not</h2>
+      <p>28 Snyk Code results had no CSA counterpart. Most are hygiene or client-side, and CSA reported nothing in the Angular frontend, so running both gives the fullest picture.</p>
+    </div>
+    <div class="sonly">
+      <div><div class="c">10</div><div class="t">Client-side XSS</div><div class="d">Angular <code>bypassSecurityTrustHtml</code> and DOM writes in the frontend.</div></div>
+      <div><div class="c">6</div><div class="t">Error details leaked</div><div class="d">Error objects returned in JSON responses.</div></div>
+      <div><div class="c">5</div><div class="t">No rate limiting</div><div class="d">File-system handlers without a rate limiter.</div></div>
+      <div><div class="c">4</div><div class="t">Injection &amp; path</div><div class="d">NoSQL in <code>orderHistory.js</code>, two path traversals, and SQLi in <code>login2.js</code> (a copy of <code>login.js</code>).</div></div>
+      <div><div class="c">3</div><div class="t">Weak crypto &amp; secrets</div><div class="d">SHA-1 and MD5 use, hard-coded DB password.</div></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="eyebrow">Method</div>
+      <h2>How this comparison was built</h2>
+    </div>
+    <div class="method">
+      <ul>
+        <li>Inputs: the Code Scanning Agent's JSON output (41 findings) and Snyk Code's SARIF output (206 raw results), both from the same working copy.</li>
+        <li>Two CSA findings duplicate others (basket IDOR, order-tracking NoSQL) and were removed, leaving 39.</li>
+        <li>Each CSA finding was matched to Snyk Code results by file, line and weakness class, then reviewed by hand. "Same code, CSA went deeper" means both tools flagged the location but named different weaknesses.</li>
+      </ul>
+      <ul>
+        <li>Snyk Code levels map as error = High, warning = Medium, note = Low. Severities shown for CSA are CSA's own.</li>
+        <li>149 Snyk Code results in test code (its <code>/test</code> rule variants, all under <code>test/</code>) were excluded, leaving 57 results on application code. CSA reported nothing in test code.</li>
+        <li>Juice Shop is deliberately vulnerable. Absolute counts will differ on production code; the mix of what each tool catches is the takeaway.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+</main>
+<footer><div class="wrap">Prepared for the Snyk Customer Advisory Board. Source data: single scan of each tool, December 2026.</div></footer>
+
+<div class="tip" id="tip" hidden></div>
+
+<script>
+const DATA = __DATA__;
+const C = { rift: '#A36BFF', both: '#E04F9E', sast: '#E0703A', neutral: '#4A4258', fg: '#FFFFFF', fg2: '#CACACA', fg3: '#9A93A8', grid: 'rgba(255,255,255,0.08)', ink: '#0B0613' };
+const NS = 'http://www.w3.org/2000/svg';
+const tip = document.getElementById('tip');
+function el(tag, attrs, parent) { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; }
+function showTip(e, title, body) { tip.innerHTML = '<b></b><span></span>'; tip.firstChild.textContent = title; tip.lastChild.textContent = body; tip.hidden = false; moveTip(e); }
+function moveTip(e) { const x = e.clientX ?? (e.target.getBoundingClientRect().left + 10), y = e.clientY ?? e.target.getBoundingClientRect().top; const w = tip.offsetWidth; tip.style.left = Math.min(x + 14, window.innerWidth - w - 12) + 'px'; tip.style.top = (y + 16) + 'px'; }
+function hideTip() { tip.hidden = true; }
+function bindTip(node, title, body) { node.setAttribute('tabindex', '0'); node.setAttribute('class', 'seg'); node.setAttribute('aria-label', title + ': ' + body);
+  node.addEventListener('mouseenter', e => showTip(e, title, body)); node.addEventListener('mousemove', moveTip); node.addEventListener('mouseleave', hideTip);
+  node.addEventListener('focus', e => { const r = node.getBoundingClientRect(); showTip({ clientX: r.left, clientY: r.top }, title, body); }); node.addEventListener('blur', hideTip); }
+function legend(id, items) { const L = document.getElementById(id); items.forEach(([c, t, hatch]) => { const s = document.createElement('span'); const sw = document.createElement('i'); sw.className = 'sw'; sw.style.background = hatch ? `repeating-linear-gradient(45deg, ${c} 0 3px, ${C.ink} 3px 5px)` : c; s.appendChild(sw); s.appendChild(document.createTextNode(t)); L.appendChild(s); }); }
+function hatchDef(svg, id, color) { const d = el('defs', {}, svg); const p = el('pattern', { id, width: 6, height: 6, patternUnits: 'userSpaceOnUse', patternTransform: 'rotate(45)' }, d); el('rect', { width: 6, height: 6, fill: color }, p); el('rect', { width: 2, height: 6, fill: C.ink, 'fill-opacity': 0.55 }, p); }
+
+// Chart A: results vs findings
+(function () {
+  const rows = [
+    { name: 'Snyk Code', unit: 'results', segs: [
+      { v: 29, c: C.both, t: 'Results CSA also covers', d: '29 results that map onto 12 CSA findings' },
+      { v: 28, c: C.sast, t: 'Results CSA did not report', d: '28 results, mostly frontend XSS and hygiene' }
+      ] },
+    { name: 'CSA', unit: 'findings', segs: [
+      { v: 12, c: C.both, t: 'Findings Snyk Code also flagged', d: '12 findings, covering 29 SAST results' },
+      { v: 27, c: C.rift, t: 'Findings only CSA reported', d: '27 findings with no SAST equivalent' },
+      { v: 2, c: C.neutral, t: 'Duplicates', d: '2 repeated findings, removed from all other counts' } ] } ];
+  legend('legA', [[C.both, 'Found by both'], [C.rift, 'CSA only'], [C.sast, 'Snyk Code only'], [C.neutral, 'CSA duplicates']]);
+  const W = 1000, padL = 110, padR = 70, barH = 46, gap = 40, top = 10, max = 60;
+  const H = top + rows.length * barH + (rows.length - 1) * gap + 40;
+  const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': 'Snyk Code 57 results versus CSA 41 findings' }, document.getElementById('chartA'));
+  const x = v => padL + (v / max) * (W - padL - padR);
+  [0, 10, 20, 30, 40, 50, 60].forEach(t => { el('line', { x1: x(t), x2: x(t), y1: top - 4, y2: H - 30, stroke: C.grid }, svg); const tx = el('text', { x: x(t), y: H - 10, fill: C.fg3, 'font-size': 13, 'text-anchor': 'middle' }, svg); tx.textContent = t; });
+  rows.forEach((r, i) => {
+    const y = top + i * (barH + gap);
+    const lab = el('text', { x: padL - 14, y: y + barH / 2 + 5, fill: C.fg, 'font-size': 15, 'font-weight': 600, 'text-anchor': 'end' }, svg); lab.textContent = r.name;
+    let acc = 0; const total = r.segs.reduce((a, s) => a + s.v, 0);
+    r.segs.forEach((s, j) => {
+      const x0 = x(acc) + (j ? 1 : 0), x1 = x(acc + s.v) - (j < r.segs.length - 1 ? 1 : 0);
+      const g = el('g', {}, svg);
+      el('rect', { x: x0, y, width: Math.max(1, x1 - x0), height: barH, rx: (j === r.segs.length - 1) ? 4 : 0, fill: s.c }, g);
+      if (j === r.segs.length - 1 && r.segs.length > 1) el('rect', { x: x0, y, width: Math.min(6, x1 - x0), height: barH, fill: s.c }, g);
+      if (x1 - x0 > 34) { const tx = el('text', { x: (x0 + x1) / 2, y: y + barH / 2 + 5, fill: '#fff', 'font-size': 14, 'font-weight': 600, 'text-anchor': 'middle' }, g); tx.textContent = s.v; }
+      bindTip(g, s.t, s.d);
+      acc += s.v;
+    });
+    const tot = el('text', { x: x(total) + 10, y: y + barH / 2 + 5, fill: C.fg2, 'font-size': 14 }, svg); tot.textContent = total + ' ' + r.unit;
+  });
+})();
+
+// Chart B: categories
+(function () {
+  const cats = {}; const order = ['rift', 'deeper', 'overlap'];
+  DATA.rift.filter(r => r.cat !== 'dup').forEach(r => { cats[r.cls] = cats[r.cls] || { rift: 0, deeper: 0, overlap: 0 }; cats[r.cls][r.cat]++; });
+  const rows = Object.entries(cats).map(([k, v]) => ({ k, v, t: v.rift + v.deeper + v.overlap })).sort((a, b) => b.t - a.t || b.v.rift - a.v.rift);
+  const col = { rift: C.rift, deeper: 'url(#hatchR)', overlap: C.both };
+  const name = { rift: 'CSA only', deeper: 'Same code, CSA found the bigger issue', overlap: 'Same flaw, both found' };
+  legend('legB', [[C.rift, name.rift], [C.rift, name.deeper, true], [C.both, name.overlap]]);
+  const W = 1000, padL = 210, padR = 60, barH = 28, gap = 14, top = 6, max = 10;
+  const H = top + rows.length * (barH + gap) + 26;
+  const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': 'CSA findings by category and overlap with Snyk Code' }, document.getElementById('chartB'));
+  hatchDef(svg, 'hatchR', C.rift);
+  const x = v => padL + (v / max) * (W - padL - padR);
+  [0, 2, 4, 6, 8, 10].forEach(t => { el('line', { x1: x(t), x2: x(t), y1: 0, y2: H - 24, stroke: C.grid }, svg); const tx = el('text', { x: x(t), y: H - 6, fill: C.fg3, 'font-size': 13, 'text-anchor': 'middle' }, svg); tx.textContent = t; });
+  rows.forEach((r, i) => {
+    const y = top + i * (barH + gap);
+    const lab = el('text', { x: padL - 14, y: y + barH / 2 + 5, fill: C.fg, 'font-size': 14.5, 'text-anchor': 'end' }, svg); lab.textContent = r.k;
+    let acc = 0; const segs = order.filter(o => r.v[o] > 0);
+    segs.forEach((o, j) => {
+      const v = r.v[o]; const last = j === segs.length - 1;
+      const x0 = x(acc) + (j ? 1 : 0), x1 = x(acc + v) - (last ? 0 : 1);
+      const g = el('g', {}, svg);
+      el('rect', { x: x0, y, width: x1 - x0, height: barH, rx: last ? 4 : 0, fill: col[o] }, g);
+      if (last && segs.length > 1) el('rect', { x: x0, y, width: Math.min(6, x1 - x0), height: barH, fill: col[o] }, g);
+      if (o !== 'deeper' && x1 - x0 > 22) { const tx = el('text', { x: (x0 + x1) / 2, y: y + barH / 2 + 5, fill: '#fff', 'font-size': 13, 'font-weight': 600, 'text-anchor': 'middle' }, g); tx.textContent = v; }
+      const titles = DATA.rift.filter(f => f.cls === r.k && f.cat === o).map(f => f.title);
+      bindTip(g, `${r.k}: ${v} ${name[o].toLowerCase()}`, titles.slice(0, 4).join(' · ') + (titles.length > 4 ? ` · +${titles.length - 4} more` : ''));
+      acc += v;
+    });
+    const tot = el('text', { x: x(r.t) + 10, y: y + barH / 2 + 5, fill: C.fg2, 'font-size': 13.5 }, svg); tot.textContent = r.t;
+  });
+})();
+
+// Ledger
+(function () {
+  const sevRank = { critical: 0, high: 1, medium: 2, low: 3 };
+  const catRank = { rift: 0, deeper: 1, overlap: 2 };
+  const label = { rift: 'Not found', deeper: 'Same code, different issue', overlap: 'Also found' };
+  const items = DATA.rift.filter(r => r.cat !== 'dup').sort((a, b) => sevRank[a.sev] - sevRank[b.sev] || catRank[a.cat] - catRank[b.cat]);
+  const filters = [['all', 'All findings'], ['rift', 'CSA only'], ['deeper', 'CSA went deeper'], ['overlap', 'Both found']];
+  const F = document.getElementById('filters'), T = document.getElementById('ledger');
+  let current = 'all';
+  try { const s = localStorage.getItem('ledgerFilter'); if (s && filters.some(f => f[0] === s)) current = s; } catch (e) {}
+  filters.forEach(([k, t]) => { const b = document.createElement('button'); b.className = 'chip'; b.type = 'button'; b.id = 'f-' + k; b.dataset.k = k;
+    const n = k === 'all' ? items.length : items.filter(i => i.cat === k).length; b.innerHTML = '<span></span><span class="n"></span>'; b.firstChild.textContent = t; b.lastChild.textContent = n;
+    b.addEventListener('click', () => { current = k; try { localStorage.setItem('ledgerFilter', k); } catch (e) {} render(); }); F.appendChild(b); });
+  function txt(tag, text, cls) { const e = document.createElement(tag); if (cls) e.className = cls; e.textContent = text; return e; }
+  function render() {
+    [...F.children].forEach(b => b.setAttribute('aria-pressed', b.dataset.k === current));
+    T.innerHTML = '';
+    items.filter(i => current === 'all' || i.cat === current).forEach(i => {
+      const tr = document.createElement('tr'); tr.className = 'row'; tr.tabIndex = 0; tr.setAttribute('aria-expanded', 'false');
+      const td1 = document.createElement('td'); td1.appendChild(txt('span', '›', 'caret')); td1.appendChild(document.createTextNode(i.title)); const p = txt('div', i.files.join(', '), 'path'); p.style.marginTop = '4px'; p.style.fontWeight = '400'; td1.appendChild(p);
+      const td2 = document.createElement('td'); td2.appendChild(txt('span', i.sev, 'pill sev-' + i.sev));
+      const td3 = txt('td', i.cls);
+      const td4 = document.createElement('td'); td4.appendChild(txt('span', label[i.cat], 'pill m-' + i.cat));
+      tr.append(td1, td2, td3, td4);
+      const dr = document.createElement('tr'); dr.className = 'detail'; dr.hidden = true;
+      const dtd = document.createElement('td'); dtd.colSpan = 4; const g = document.createElement('div'); g.className = 'dgrid';
+      const a = document.createElement('div'); a.appendChild(txt('h4', 'What CSA found')); a.appendChild(txt('p', i.desc));
+      const b = document.createElement('div'); b.appendChild(txt('h4', 'CSA fix plan')); b.appendChild(txt('p', i.fix));
+      const s = txt('h4', 'Snyk Code at this location'); s.style.marginTop = '14px'; b.appendChild(s);
+      b.appendChild(txt('p', i.snyk.length ? (i.snyk.length + ' result' + (i.snyk.length > 1 ? 's' : '') + ': ' + i.snyk.join(', ') + (i.note ? '. ' + i.note + '.' : '')) : ('No result.' + (i.note ? ' ' + i.note + '.' : ''))));
+      g.append(a, b); dtd.appendChild(g); dr.appendChild(dtd);
+      const toggle = () => { dr.hidden = !dr.hidden; tr.setAttribute('aria-expanded', String(!dr.hidden)); };
+      tr.addEventListener('click', toggle); tr.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); } });
+      T.append(tr, dr);
+    });
+  }
+  render();
+})();
+</script>

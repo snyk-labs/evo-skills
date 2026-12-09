@@ -67,9 +67,9 @@ case "$os" in
 esac
 
 if command -v curl >/dev/null 2>&1; then
-  fetch() { curl -fsSL --retry 3 -o "$2" "$1"; }
+  fetch() { curl -fsSL --proto "=https" --tlsv1.2 --retry 3 -o "$2" "$1"; }
 elif command -v wget >/dev/null 2>&1; then
-  fetch() { wget -q -O "$2" "$1"; }
+  fetch() { wget -q --https-only -O "$2" "$1"; }
 else
   log "Neither curl nor wget is available. Install one of them, or run: npm install -g snyk"
   exit 1

@@ -4,9 +4,9 @@ This repository holds Agent Skills for Snyk Evo. It is not an application. The p
 
 ## When to scan
 
-Run this skill when the user asks for an Evo code scan, an agentic or AI security scan, `snyk rift`, or for Snyk Evo to find security vulnerabilities.
+Run this skill when the user asks for an Evo code scan, an agentic or AI security scan, `snyk rift`, the Code Scanning Agent, or for Snyk Evo to find security vulnerabilities. To build a report from results that already exist, go straight to step 5 of that skill and [`REPORTS.md`](skills/snyk-evo-code-scan/REPORTS.md).
 
-Scan the project the user names, from its root. When the user says "this project" and the workspace is some other repository, scan that repository. Do not scan this skills repository unless the user asks. `tests/fixtures/vulnerable-app` is an intentionally vulnerable fixture for the tests. Scan it only when the user asks to exercise the skill. Do not fix it, and do not report its findings as defects in this repository.
+Scan the project the user names, from its root. Before scanning, confirm the org, repository and branch with the user (step 3 of `SKILL.md`); offer the current repository and branch as options, but do not recommend or assume them. Scan another branch from a separate `git worktree`, never by checking it out in the user's tree. When the user says "this project" and the workspace is some other repository, scan that repository. Do not scan this skills repository unless the user asks. `tests/fixtures/vulnerable-app` is an intentionally vulnerable fixture for the tests. Scan it only when the user asks to exercise the skill. Do not fix it, and do not report its findings as defects in this repository.
 
 ## How to scan
 
@@ -27,41 +27,43 @@ Set `SKILL_DIR` to the absolute path of `skills/snyk-evo-code-scan` in this chec
 
    Exit 0 means continue. Exit 1 means not authenticated. Follow the authentication section in `SKILL.md` and pick the method from what is actually available:
 
-   - `SNYK_TOKEN` is already set: the CLI reads it. If the check returns 401, the token is invalid, expired, or for another region. When the region is unknown, retry the check once each with `SNYK_API` set to `https://api.us.snyk.io`, `https://api.eu.snyk.io`, and `https://api.au.snyk.io`. Unset `SNYK_API` if none of them work. The default, with `SNYK_API` unset, is US-01 (`https://api.snyk.io`). If none work, ask the user. Do not keep guessing.
+   - Region: `check-snyk-auth.sh` prints a `region:` line, resolved from `--region`/`SNYK_REGION`, `SNYK_API_URL`, `SNYK_URL`, `SNYK_API`, then the CLI's endpoint. With none of them set, the region is US-01 only if the check passes. If it prints `region: unknown`, ask the user for their region (`SNYK-US-01`, `SNYK-US-02`, `SNYK-EU-01`, `SNYK-AU-01`, `SNYK-GOV-01`; see `SKILL.md`). Do not guess regions one by one. Set it for the session with `export SNYK_API_URL=...` or `--region`, before any browser login. API mode never falls back to US-01.
+   - `SNYK_TOKEN` is already set: the CLI reads it. If the check returns 401, the token is invalid, expired, or for another region. Confirm the region as above, then re-run the check. If it still fails, ask the user. Do not keep guessing.
+   - API mode needs an API token and a browser login is not enough. If the user has none, walk them through creating one (`snyk auth --auth-type=token`, the Auth Token in account settings, or a service account) as described in `SKILL.md`.
    - The user can supply a token: ask them to set `SNYK_TOKEN` for the session. If they hand it to you, `export` it. Never echo it, log it, or write it into the repo, and do not pass it as a command argument.
    - The agent is on the user's own machine: run `"$SNYK_BIN" auth` and show the user the `https://app.snyk.io/oauth2/authorize?...` URL. The callback is `127.0.0.1` on that machine.
    - The agent is remote (cloud agent, container, SSH, CI): run `"$SNYK_BIN" auth --auth-type=token` and show the user the `https://app.snyk.io/login?token=...` URL. `snyk auth` without `--auth-type=token` cannot finish remotely, because the callback never reaches `127.0.0.1`.
 
    Keep the login process running while the user logs in, and poll every 10–15 seconds for up to 5 minutes. If you cannot authenticate, stop and say what the user needs to provide.
 
-3. From the project root, delete any previous results and run the scan. A scan can take several minutes. Keep the exit code.
+3. From the project root, run the Code Scanning Agent (CSA) and Snyk Code in parallel. The script deletes earlier results first. A scan can take several minutes, so run it in the background or with a long timeout.
 
    ```bash
-   mkdir -p .snyk-evo
-   rm -f .snyk-evo/results.json .snyk-evo/results.sarif
-   "$SNYK_BIN" rift test --experimental \
-     --json-file-output=.snyk-evo/results.json \
-     --sarif-file-output=.snyk-evo/results.sarif \
-     > .snyk-evo/console.txt 2>&1
-   scan_rc=$?
+   sh "$SKILL_DIR/scripts/run-scans.sh" "$SNYK_BIN" .snyk-evo
    ```
 
-4. Classify the run from the results file, not from the exit code.
+   To scan a repository imported into the org instead of the local directory, pass `--api-target <id|owner/repo|url> --branch <b>`. Both CSA and Snyk Code then run through the REST Test API, as two tests on the same repository and branch, and nothing is read locally. Snyk Code over the API needs the repository imported through a supported integration (not plain `github`); `api-scan.py targets` flags the ones that are not. This uses the REST Test API, which needs `SNYK_TOKEN` (or a token stored by `snyk auth --auth-type=token`). List targets with `python3 "$SKILL_DIR/scripts/api-scan.py" targets --snyk-bin "$SNYK_BIN"`.
+
+4. Classify the run from the results file, not from the exit code. `run-scans.sh` prints this summary and writes `.snyk-evo/status.txt`. To run it alone:
 
    ```bash
    sh "$SKILL_DIR/scripts/summarize-results.sh" .snyk-evo/results.json "$scan_rc"
    ```
 
+5. Build the report with [`skills/snyk-evo-code-scan/REPORTS.md`](skills/snyk-evo-code-scan/REPORTS.md): the combined risk report (option 1), the CSA-only risk report (option 2, scan with `--no-code`), or the CSA vs SAST comparison (option 3). Unless the user's words settle them, ask before scanning, one question per message, and let each answer decide the next (step 0 of `SKILL.md`). Recommend nothing, and label options a, b, ... rather than the internal report numbers: CSA only or CSA + Snyk Code (CSA only means option 2, so do not ask for a report type), then the report (1 or 3) only for both scanners, then CLI or API. Do not pick defaults silently. Review every decision before rendering. The script's proposals lean toward "CSA only", so an unreviewed report overstates CSA's share and the risk count.
+
 ## Rules that change the result
 
-- `rift test` exits 0 when it finds vulnerabilities and when it finds none. Exit 0 means the scan ran. It does not mean the project is clean. Exit 2 means the scan failed, and the results file is not written.
+- `rift test` exits 0 when it finds vulnerabilities and when it finds none. Exit 0 means the scan ran. It does not mean the project is clean. Exit 2 means the scan failed, and the results file is empty or missing.
 - Report the `scan outcome` line from `summarize-results.sh`: `findings`, `clean`, or `failed`. Never describe `failed` as "no vulnerabilities found". Never describe `clean` as a failure because the exit code was 0.
 - `summarize-results.sh` exits 0 when the scan completed, with or without findings, and exits 1 when it did not. Its exit code is not the Snyk CLI exit code.
-- `.snyk-evo/results.sarif` is the same JSON as `results.json` in the current CLI, not SARIF. Use `results.json` for locations, descriptions, and fix plans. Read `rift.log` and `fixes.md` in the project root when they exist.
-- Do not commit `.snyk-evo/`, `rift.log`, `fixes.md`, or `tests/isolated/out/`.
+- The CLI prints its report to the console and no longer writes `rift.log` or `fixes.md`. `--json` prints JSON to stdout; `run-scans.sh` saves it as `.snyk-evo/results.json`. Use that file for locations, descriptions, and fix plans.
+- Snyk Code exits 0 (no issues), 1 (issues), 2 (failed) or 3 (no supported files). A Snyk Code failure does not change the CSA outcome. Skip the comparison report and say why.
+- In anything written for people, call the product "Code Scanning Agent", then "CSA". "Rift" is an internal name and must not appear in the report.
+- Do not commit `.snyk-evo/` or `tests/isolated/out/`.
 - Never print, log, or commit `SNYK_TOKEN` or any other credential.
 - Do not change code to fix findings unless the user asks. After a requested fix, run the scan again and compare the new outcome.
 
 ## What to tell the user
 
-Lead with the outcome. For `findings`, give the count by severity, then each high and critical finding with its title, file and line, why it is exploitable, and the suggested fix. Say where the full results are. For `failed`, say why, using the console output and the troubleshooting table in `SKILL.md`, and do not invent a clean result.
+Lead with the outcome. For `findings`, give the count by severity, then each high and critical finding with its title, file and line, why it is exploitable, and the suggested fix. Say where the full results are. Then give Snyk Code's outcome and the path to the comparison report, if you built one. For `failed`, say why, using `.snyk-evo/csa-stderr.txt` and the troubleshooting table in `SKILL.md`, and do not invent a clean result.
