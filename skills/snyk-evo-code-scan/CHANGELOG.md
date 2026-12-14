@@ -2,6 +2,7 @@
 
 ## 2.3.0 (2026-12-14)
 
+- Fix: the SKILL.md `description` held an unquoted `: ` ("one of three: a combined risk report"), so strict YAML parsers rejected the frontmatter and `npx skills add` skipped the skill. It is now a folded block scalar.
 - Smoother onboarding in sandboxed agents. New `scripts/preflight.sh` checks, before anything is installed or authenticated, that the Snyk CLI runs, supports `rift test`, can write its cache and config directories, and that the Snyk hosts are reachable. It ends with `preflight: ready`, `install-needed` or `blocked` (exit 0, 2, 3) and lists exactly what a blocked session needs.
 - New `PERMISSIONS.md`: what the scan needs (hosts, write paths), the steps for the agent (ask once, never grant yourself access, no retrying in smaller steps), and settings snippets for Claude Code, other agents and CI, plus the manual `!` fallback.
 - `install-snyk-cli.sh` no longer mistakes a sandbox-blocked CLI for a working or outdated one: it checks for `--experimental` in the combined help output, and exits 3 with the real cause when the CLI cannot write its cache.

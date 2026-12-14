@@ -1,6 +1,16 @@
 ---
 name: snyk-evo-code-scan
-description: Run a Snyk Evo Code Scanning Agent (CSA) scan (`snyk rift test --experimental`) on a local project from the CLI, or on an SCM target imported into Snyk through the REST Test API, optionally with Snyk Code (SAST) in parallel, then build a self-contained HTML report. The report is one of three: a combined risk report (CSA and Snyk Code deduplicated into distinct risks, with a leadership summary and a technical appendix), a CSA-only risk report in the same layout, or the CSA vs SAST comparison. Also builds these reports from results that already exist. Installs and authenticates the Snyk CLI when needed (browser login or API token). Use when the user asks for an Evo code scan, a security risk report for leadership, to deduplicate CSA and Snyk Code results, to compare CSA with Snyk Code, a CSA vs SAST report, an agentic or AI security scan of their code, `snyk rift`, the Code Scanning Agent, to scan a repository imported into Snyk, or to find security vulnerabilities with Snyk Evo.
+description: >-
+  Run a Snyk Evo Code Scanning Agent (CSA) scan (`snyk rift test --experimental`) on a local project from the
+  CLI, or on an SCM target imported into Snyk through the REST Test API, optionally with Snyk Code (SAST) in
+  parallel, then build a self-contained HTML report. The report is one of three: a combined risk report (CSA and
+  Snyk Code deduplicated into distinct risks, with a leadership summary and a technical appendix), a CSA-only
+  risk report in the same layout, or the CSA vs SAST comparison. Also builds these reports from results that
+  already exist. Installs and authenticates the Snyk CLI when needed (browser login or API token). Use when the
+  user asks for an Evo code scan, a security risk report for leadership, to deduplicate CSA and Snyk Code
+  results, to compare CSA with Snyk Code, a CSA vs SAST report, an agentic or AI security scan of their code,
+  `snyk rift`, the Code Scanning Agent, to scan a repository imported into Snyk, or to find security
+  vulnerabilities with Snyk Evo.
 allowed-tools: Bash(sh "${CLAUDE_SKILL_DIR}/scripts/*" *) Bash(python3 "${CLAUDE_SKILL_DIR}/scripts/*" *)
 ---
 
