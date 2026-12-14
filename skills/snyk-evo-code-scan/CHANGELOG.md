@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.3.0 (2026-12-14)
+
+- Smoother onboarding in sandboxed agents. New `scripts/preflight.sh` checks, before anything is installed or authenticated, that the Snyk CLI runs, supports `rift test`, can write its cache and config directories, and that the Snyk hosts are reachable. It ends with `preflight: ready`, `install-needed` or `blocked` (exit 0, 2, 3) and lists exactly what a blocked session needs.
+- New `PERMISSIONS.md`: what the scan needs (hosts, write paths), the steps for the agent (ask once, never grant yourself access, no retrying in smaller steps), and settings snippets for Claude Code, other agents and CI, plus the manual `!` fallback.
+- `install-snyk-cli.sh` no longer mistakes a sandbox-blocked CLI for a working or outdated one: it checks for `--experimental` in the combined help output, and exits 3 with the real cause when the CLI cannot write its cache.
+- `run-scans.sh` prints a hint pointing to preflight and PERMISSIONS.md when a failed scan's output looks like a permission or connection restriction.
+- SKILL.md: step 1 starts with the preflight, a security rule says permissions are the user's to grant, and troubleshooting has a row for the sandbox errors.
+
 ## 2.2.0 (2026-12-07)
 
 - The comparison report is no longer described or labelled as being for a customer advisory board: the skill description, the eyebrow ("Scanner head-to-head") and the footer drop it.

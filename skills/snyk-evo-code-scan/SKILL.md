@@ -30,7 +30,7 @@ Copy this checklist and work through it in order:
 
 ```
 - [ ] 0. Scope, report (only if both scanners) and CSA mode chosen by the user, one question at a time
-- [ ] 1. Snyk CLI with `rift test` available
+- [ ] 1. Preflight passed (permissions and network), then Snyk CLI with `rift test` available
 - [ ] 2. Region known or confirmed with the user; CLI authenticated (and, for SCM-target mode, a token for the REST API)
 - [ ] 3. Org, repository and branch confirmed; scans run (CSA, plus Snyk Code in parallel for options 1 and 3)
 - [ ] 4. Outcome (findings / clean / failed) determined from results.json
@@ -87,12 +87,29 @@ Settled examples: "just CSA" or "without Snyk Code" (scope CSA only, report 2, n
 
 Restate the choices in one line, then continue.
 
-### 1. Get a Snyk CLI that supports `rift test`
+### 1. Check the environment, then get a Snyk CLI that supports `rift test`
 
-The user never needs to install the CLI themselves: this step installs it when it is missing or too old. Tell the user what you are doing ("installing the Snyk CLI to `~/.local/bin`") rather than asking, since it needs no root and changes nothing else. Ask first only if the download is blocked and a different install route (package manager, admin rights) is needed.
+**Preflight first.** Agents often run in a sandbox that blocks the two things this scan needs: writing the Snyk CLI's cache and config
+files, and connecting to `*.snyk.io`. Find that out with one command, before installing or authenticating anything, so the user is
+asked for everything at once:
 
 ```bash
 SKILL_DIR=/absolute/path/to/snyk-evo-code-scan
+sh "$SKILL_DIR/scripts/preflight.sh" "$(command -v snyk || echo snyk)" .snyk-evo; echo "exit $?"
+```
+
+| Last line / exit | Meaning | Do |
+|------------------|---------|----|
+| `preflight: ready` / 0 | CLI works, directories writable, hosts reachable | Skip to step 2 |
+| `preflight: install-needed` / 2 | CLI missing or too old, and the download host is reachable | Continue below |
+| `preflight: blocked` / 3 | The environment forbids a write or a connection | **Stop.** Read [PERMISSIONS.md](PERMISSIONS.md), show the user what preflight listed with the snippet for their agent, in one message, and wait. Re-run preflight after they apply it. Do not retry commands one by one, and do not grant yourself access. |
+
+Say what you are about to ask and why in a sentence ("the Snyk CLI needs to write its cache and reach `api.snyk.io`"), so the request
+reads as part of the scan the user asked for.
+
+**Then the CLI.** The user never needs to install the CLI themselves: this step installs it when it is missing or too old. Tell the user what you are doing ("installing the Snyk CLI to `~/.local/bin`") rather than asking, since it needs no root and changes nothing else. Ask first only if the download is blocked and a different install route (package manager, admin rights) is needed.
+
+```bash
 SNYK_BIN="$(sh "$SKILL_DIR/scripts/install-snyk-cli.sh")"
 "$SNYK_BIN" --version
 ```
@@ -103,7 +120,7 @@ The script reuses a `snyk` already on `PATH` if it supports `rift test`. Otherwi
 
 Use `"$SNYK_BIN"` (the full path) for every later command, because the install directory may not be on `PATH`.
 
-If the script fails, read its stderr (network, proxy, unsupported platform, checksum mismatch) and fix the cause or use an alternative. Never skip the checksum check. Alternatives if the script cannot run: `npm install -g snyk`, `brew tap snyk/tap && brew install snyk`, or on Windows `scoop install snyk` / download `https://downloads.snyk.io/cli/stable/snyk-win.exe`. Afterwards confirm `snyk rift test --help` shows the `--experimental` flag.
+Exit code `3` means an existing CLI is blocked by the environment (sandbox or file permissions): go to PERMISSIONS.md, as for a blocked preflight. If the script fails otherwise, read its stderr (network, proxy, unsupported platform, checksum mismatch) and fix the cause or use an alternative. Never skip the checksum check. Alternatives if the script cannot run: `npm install -g snyk`, `brew tap snyk/tap && brew install snyk`, or on Windows `scoop install snyk` / download `https://downloads.snyk.io/cli/stable/snyk-win.exe`. Afterwards confirm `snyk rift test --help` shows the `--experimental` flag.
 
 ### 2. Make sure the CLI (and, for API mode, a token) is authenticated
 
@@ -314,6 +331,7 @@ Only change code to fix findings if the user asks. After fixing, re-run the scan
 
 | Symptom | Cause and fix |
 |---------|---------------|
+| `open ...snyk-cli/<version>.lock: operation not permitted`, or denied connections to `api.snyk.io` | The agent's sandbox blocks the CLI's cache write or the network. Not a CLI or scan fault. Run `scripts/preflight.sh` and follow PERMISSIONS.md. |
 | `Command is experimental (SNYK-CLI-0015)` | Add `--experimental`. |
 | `missing Snyk organization UUID — run snyk auth or pass --org` | Almost always means the CLI is **not authenticated** or the token is invalid. Run `check-snyk-auth.sh`. If auth is fine, pass `--org=<org-id>` or run `snyk config set org=<org-id>`. |
 | `no scannable files found here` (exit `2`, no results file) | The directory has no source files the scan can use: everything was ignored, binary, empty, or over 1 MB. Run from the project root, or check `.gitignore`/`.snykignore`. |
@@ -337,6 +355,9 @@ For deeper diagnosis run the failing command with `-d` and pipe it to `snyk doct
 
 ## Security rules
 
+- Permissions are the user's to grant. When a write or connection is denied, ask once with the full list (PERMISSIONS.md). Do not edit the
+  agent's settings or sandbox configuration yourself, do not split a denied command into smaller steps, and do not look for another route
+  to the same access. If the user declines, say what could not be done and offer the manual `!` command or CLI-less alternatives.
 - Never print, log, or commit `SNYK_TOKEN` or any credential. Don't put tokens directly in command lines that get echoed into transcripts.
 - Don't disable TLS verification (`--insecure`) without the user's explicit consent.
 - Scan output can contain code snippets from the repository; treat it as sensitive as the code itself.
