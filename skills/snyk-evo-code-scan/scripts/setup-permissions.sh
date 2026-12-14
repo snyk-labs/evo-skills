@@ -1,17 +1,24 @@
 #!/usr/bin/env sh
 # One-time setup, run BY THE USER (never by the agent): lets the scan run in Claude Code's sandbox with
-# no prompts, by adding the network hosts and writable folders the Snyk CLI needs to the user's settings.
+# no prompts, by adding to the user's settings what the Snyk CLI needs.
 #
-# Usage: setup-permissions.sh [--apply] [--region eu|us|au|gov|all] [--allow-install] [--file <settings.json>]
+# Usage: setup-permissions.sh [--apply] [--region eu|us|au|gov|all] [--macos-tls] [--local-binding]
+#                             [--persist-login] [--allow-install] [--file <settings.json>]
 #   (no --apply)      show what would change and write nothing
 #   --apply           write it, keeping a .bak copy of the file first
 #   --region <r>      also allow that region's Snyk hosts (repeatable). US-01 (*.snyk.io) is always included
+#   --macos-tls       macOS only: set sandbox.enableWeakerNetworkIsolation so the Go-based Snyk CLI can verify
+#                     TLS certificates. Claude Code documents this as reducing isolation (a possible
+#                     exfiltration path through the macOS trust service). Opt-in, never added by default
+#   --local-binding   set sandbox.network.allowLocalBinding so the CLI can start its local proxy. This opens
+#                     localhost ports to every sandboxed command. Opt-in, never added by default
+#   --persist-login   also allow writes to the CLI's real cache and ~/.config/configstore, so a stored Snyk
+#                     login is kept. Without it the skill redirects HOME to $TMPDIR (snyk-env.sh) and uses SNYK_TOKEN
 #   --allow-install   also allow writes to ~/.local/bin, so install-snyk-cli.sh can put the CLI there
 #   --file <path>     settings file to change. Default: ~/.claude/settings.json
 #
-# What it adds (the documented sandbox.network.allowedDomains and sandbox.filesystem.allowWrite keys):
-#   allowedDomains: *.snyk.io, downloads.snyk.io  (+ regional hosts)
-#   allowWrite:     the Snyk CLI cache, ~/.config/configstore  (+ ~/.local/bin with --allow-install)
+# What it adds by default (the documented sandbox.network.allowedDomains key): *.snyk.io, downloads.snyk.io
+# (+ regional hosts). In auto mode the agent can instead name these hosts in a command's allowed_domains.
 # It keeps every other key, never adds a value twice, and refuses to touch a file it cannot parse as JSON.
 # See PERMISSIONS.md for why each entry is needed.
 #
@@ -19,14 +26,17 @@
 
 set -eu
 
-apply=0; install=0; regions=""; file="${HOME}/.claude/settings.json"
+apply=0; install=0; tls=0; bind=0; persist=0; regions=""; file="${HOME}/.claude/settings.json"
 while [ $# -gt 0 ]; do
   case "$1" in
     --apply) apply=1 ;;
     --allow-install) install=1 ;;
+    --macos-tls) tls=1 ;;
+    --local-binding) bind=1 ;;
+    --persist-login) persist=1 ;;
     --region) regions="$regions ${2:-}"; shift ;;
     --file) file="${2:-}"; shift ;;
-    -h|--help) sed -n '2,19p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,30p' "$0"; exit 0 ;;
     *) echo "unknown option: $1 (see --help)" >&2; exit 1 ;;
   esac
   shift
@@ -39,7 +49,7 @@ case "$(uname -s)" in
   *)      cache='~/.cache/snyk';         cache_abs="${XDG_CACHE_HOME:-$HOME/.cache}/snyk" ;;
 esac
 
-SETUP_FILE="$file" SETUP_APPLY="$apply" SETUP_INSTALL="$install" SETUP_REGIONS="$regions" SETUP_CACHE="$cache" \
+SETUP_TLS="$tls" SETUP_BIND="$bind" SETUP_PERSIST="$persist" SETUP_FILE="$file" SETUP_APPLY="$apply" SETUP_INSTALL="$install" SETUP_REGIONS="$regions" SETUP_CACHE="$cache" \
 python3 -I - <<'PYEOF'
 import json, os, shutil, sys
 
@@ -57,7 +67,9 @@ for r in os.environ["SETUP_REGIONS"].split():
     else:
         sys.exit(f"unknown region '{r}': use eu, us, au, gov or all")
 
-writes = [os.environ["SETUP_CACHE"], "~/.config/configstore"]
+writes = []
+if os.environ["SETUP_PERSIST"] == "1":
+    writes += [os.environ["SETUP_CACHE"], "~/.config/configstore"]
 if os.environ["SETUP_INSTALL"] == "1":
     writes.append("~/.local/bin")
 
@@ -87,16 +99,26 @@ sandbox = settings.setdefault("sandbox", {})
 if not isinstance(sandbox, dict):
     sys.exit(f"'sandbox' in {path} is not an object; nothing was changed.")
 net_added = add(sandbox.setdefault("network", {}), "allowedDomains", domains)
-fs_added = add(sandbox.setdefault("filesystem", {}), "allowWrite", writes)
+fs_added = add(sandbox.setdefault("filesystem", {}), "allowWrite", writes) if writes else []
+
+flags = []
+for env, key in (("SETUP_TLS", "enableWeakerNetworkIsolation"), ("SETUP_BIND", "allowLocalBinding")):
+    if os.environ[env] == "1":
+        holder = sandbox if key == "enableWeakerNetworkIsolation" else sandbox["network"]
+        if holder.get(key) is not True:
+            holder[key] = True
+            flags.append(key)
 
 print(f"settings file: {path}")
-if not net_added and not fs_added:
+if not net_added and not fs_added and not flags:
     print("already set up: nothing to change.")
     sys.exit(0)
 for v in net_added:
     print(f"  + network allowedDomains: {v}")
 for v in fs_added:
     print(f"  + filesystem allowWrite:  {v}")
+for k in flags:
+    print(f"  + {k}: true   (reduces sandbox isolation, see PERMISSIONS.md)")
 
 if not apply:
     print("\nNothing was written. Re-run with --apply to make this change.")
@@ -116,7 +138,7 @@ PYEOF
 
 # The folders must exist for the sandbox to allow writes to them on Linux, and are harmless on macOS.
 if [ "$apply" = 1 ]; then
-  mkdir -p "$cache_abs" "${XDG_CONFIG_HOME:-$HOME/.config}/configstore"
+  [ "$persist" = 1 ] && mkdir -p "$cache_abs" "${XDG_CONFIG_HOME:-$HOME/.config}/configstore"
   [ "$install" = 1 ] && mkdir -p "$HOME/.local/bin"
   echo "Done. If the sandbox does not pick the change up straight away, start a new Claude Code session, then run scripts/preflight.sh."
 fi

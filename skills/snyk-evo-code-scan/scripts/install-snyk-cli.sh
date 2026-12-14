@@ -14,6 +14,8 @@
 
 set -eu
 
+. "$(cd "$(dirname "$0")" && pwd)/snyk-env.sh"
+
 log() { printf '%s\n' "$*" >&2; }
 
 supports_rift() {

@@ -11,6 +11,8 @@
 
 set -u
 
+. "$(cd "$(dirname "$0")" && pwd)/snyk-env.sh"
+
 snyk="${1:-snyk}"
 if ! command -v "$snyk" >/dev/null 2>&1; then
   echo "snyk CLI not found ($snyk). Run install-snyk-cli.sh first." >&2

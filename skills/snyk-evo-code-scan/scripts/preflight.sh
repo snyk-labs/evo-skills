@@ -9,7 +9,10 @@
 # Checks (each prints one line: "ok:", "blocked:" or "note:"):
 #   - the Snyk CLI exists and runs (a CLI that cannot open its cache file is reported as blocked)
 #   - the CLI supports `rift test`
-#   - the directories the CLI and the scan write to are writable
+#   - the directories the CLI and the scan write to are writable (when the CLI's own cache/config folders
+#     are read-only, snyk-env.sh redirects HOME to $TMPDIR and this reports it as a note, not a block)
+#   - the CLI can complete a TLS connection and start its local proxy (the two sandbox limits that
+#     cannot be worked around from inside the skill)
 #   - the Snyk hosts the scan talks to are reachable (a sandbox proxy denial shows up as blocked)
 #
 # Last line is always: "preflight: ready" | "preflight: install-needed" | "preflight: blocked"
@@ -20,10 +23,15 @@
 
 set -u
 
+. "$(cd "$(dirname "$0")" && pwd)/snyk-env.sh"
+
 snyk="${1:-snyk}"
 out="${2:-.snyk-evo}"
 blocked=0
 install_needed=0
+cli_ok=0
+tls_blocked=0
+bind_blocked=0
 need_hosts=""
 need_dirs=""
 
@@ -55,6 +63,12 @@ else
   if is_denied "$ver_out"; then
     lock="$(printf '%s\n' "$ver_out" | sed -n 's/.*open \(.*\): operation not permitted.*/\1/Ip' | head -n1)"
     bad "the Snyk CLI cannot write its own cache${lock:+ ($lock)}. This is a sandbox or file-permission restriction, not a broken install."
+  elif printf '%s' "$ver_out" | grep -qiE 'start the proxy|bind: operation not permitted|listen tcp'; then
+    bad "the Snyk CLI cannot start its local proxy (local port binding is blocked)"
+    bind_blocked=1
+  elif printf '%s' "$ver_out" | grep -qiE 'TLS certificate|x509|OSStatus'; then
+    bad "the Snyk CLI cannot verify TLS certificates here (sandbox blocks the OS trust service)"
+    tls_blocked=1
   elif ! ver="$(printf '%s\n' "$ver_out" | grep -Eo '^[0-9]+\.[0-9]+\.[0-9]+[^ ]*' | head -n1)" || [ -z "$ver" ]; then
     detail="$(printf '%s\n' "$ver_out" | grep -v '^ *$' | head -n3 | tr '\n' ' ' | sed 's/  */ /g')"
     bad "the Snyk CLI did not print a version, so it cannot run here${detail:+ (it said: $detail)}"
@@ -63,6 +77,7 @@ else
     help_out="$("$snyk" rift test --help 2>&1)"
     if printf '%s' "$help_out" | grep -q -- '--experimental'; then
       ok "the CLI supports 'rift test'"
+      cli_ok=1
     elif is_denied "$help_out"; then
       bad "the Snyk CLI cannot run 'rift test --help' (permission denied)"
     else
@@ -72,6 +87,10 @@ else
       add_dir "${SNYK_INSTALL_DIR:-$HOME/.local/bin}"
     fi
   fi
+fi
+
+if [ -n "${SNYK_EVO_HOME_REDIRECTED:-}" ]; then
+  note "the CLI's usual cache and config folders are read-only here, so HOME is redirected to $HOME for the scan (automatic, no settings change). Authenticate with SNYK_TOKEN: a stored login in the real home is not visible."
 fi
 
 # --- Directories the scan writes to ------------------------------------------------------------
@@ -116,15 +135,39 @@ if [ -n "${SNYK_API_URL:-}${SNYK_API:-}${SNYK_URL:-}" ]; then :; else
   note "no Snyk region is set, so the default US-01 host ($api_host) was checked. If the account is in another region, set SNYK_API_URL and re-run."
 fi
 
+# --- CLI network path: TLS and local proxy -------------------------------------------------------
+# The Snyk CLI is a Go program. It starts a local proxy on 127.0.0.1 and verifies certificates through
+# the OS trust service. A sandbox can block either, and nothing the skill does can work around that, so
+# say which one it is. The probe makes one unauthenticated request, so it needs no credential.
+if [ "$cli_ok" = 1 ] && [ "$blocked" = 0 ]; then
+  probe_out="$("$snyk" whoami --experimental 2>&1 </dev/null)"
+  if printf '%s' "$probe_out" | grep -qiE 'TLS certificate|x509|certificate (verify|is not)|OSStatus'; then
+    bad "the Snyk CLI cannot verify TLS certificates here (sandbox blocks the OS trust service)"
+    tls_blocked=1
+  elif printf '%s' "$probe_out" | grep -qiE 'start the proxy|bind: operation not permitted|listen tcp'; then
+    bad "the Snyk CLI cannot start its local proxy (local port binding is blocked)"
+    bind_blocked=1
+  else
+    ok "the CLI completes a TLS connection and starts its local proxy"
+  fi
+fi
+
 # --- Verdict -----------------------------------------------------------------------------------
 if [ "$blocked" = 1 ]; then
+  here="$(cd "$(dirname "$0")" && pwd)"
+  # On macOS the proxy bind error hides the TLS one (it comes first), so ask for both at once.
+  if [ "$(uname -s)" = Darwin ] && { [ "$bind_blocked" = 1 ] || [ "$tls_blocked" = 1 ]; }; then bind_blocked=1; tls_blocked=1; fi
   echo
   echo "To run the scan, this session needs:"
   [ -n "$need_hosts" ] && echo "  network:  $need_hosts   (and app.snyk.io for browser login)"
   [ -n "$need_dirs" ]  && echo "  writable: $need_dirs"
+  [ "$tls_blocked" = 1 ]  && echo "  macOS TLS trust service: sandbox.enableWeakerNetworkIsolation = true (user setting, see PERMISSIONS.md for the trade-off)"
+  [ "$bind_blocked" = 1 ] && echo "  local port binding:      sandbox.network.allowLocalBinding = true (user setting)"
+  echo "Network hosts: in auto mode, name them in the command's allowed_domains and re-run; otherwise the user runs the one-time setup."
   echo "One-time setup, run by the USER (shows the change without --apply):"
-  echo "  ! sh \"$(cd "$(dirname "$0")" && pwd)/setup-permissions.sh\" --apply"
-  echo "See PERMISSIONS.md for details. Ask once, with all of it."
+  echo "  ! sh \"$here/setup-permissions.sh\" --apply"
+  echo "The two macOS settings above change the sandbox's isolation, so setup-permissions.sh only adds them when the user passes"
+  echo "--macos-tls / --local-binding. See PERMISSIONS.md. Ask once, with all of it. Never edit settings yourself."
   echo "preflight: blocked"
   exit 3
 fi

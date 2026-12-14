@@ -90,20 +90,25 @@ Restate the choices in one line, then continue.
 
 ### 1. Check the environment, then get a Snyk CLI that supports `rift test`
 
-**Preflight first.** Agents often run in a sandbox that blocks the two things this scan needs: writing the Snyk CLI's cache and config
-files, and connecting to `*.snyk.io`. Find that out with one command, before installing or authenticating anything, so the user is
-asked for everything at once:
+**Preflight first.** Agents often run in a sandbox that blocks what this scan needs: writing the Snyk CLI's cache and config files,
+connecting to `*.snyk.io`, and (on macOS) the CLI's local proxy and TLS check. The skill handles the first two by itself: when the
+cache and config folders are read-only, every script redirects `HOME` to `$TMPDIR/snyk-evo-home` (`scripts/snyk-env.sh`), and in
+**auto mode** you name the Snyk hosts in each Bash call's `allowed_domains` (`api.snyk.io`, `app.snyk.io`, plus `downloads.snyk.io` when
+installing and the regional hosts for another region). Find out what is left with one command, before installing or authenticating
+anything, so the user is asked for everything at once. Run every direct `snyk` or `api-scan.py` call through
+`sh "$SKILL_DIR/scripts/with-snyk-env.sh" <command>` so it sees the same redirected folders as the scripts:
 
 ```bash
 SKILL_DIR=/absolute/path/to/snyk-evo-code-scan
+# in auto mode, pass allowed_domains: ["api.snyk.io", "app.snyk.io", "downloads.snyk.io"] on this call
 sh "$SKILL_DIR/scripts/preflight.sh" "$(command -v snyk || echo snyk)" .snyk-evo; echo "exit $?"
 ```
 
 | Last line / exit | Meaning | Do |
 |------------------|---------|----|
-| `preflight: ready` / 0 | CLI works, directories writable, hosts reachable | Skip to step 2 |
+| `preflight: ready` / 0 | CLI works, directories writable (possibly redirected), hosts reachable, TLS and local proxy fine | Skip to step 2 |
 | `preflight: install-needed` / 2 | CLI missing or too old, and the download host is reachable | Continue below |
-| `preflight: blocked` / 3 | The environment forbids a write or a connection. This is a first-run state: the user has not done the one-time setup yet | **Stop.** Tell the user, in one message, that the scan needs a one-time setup and give them `! sh "$SKILL_DIR/scripts/setup-permissions.sh" --apply` (add `--region eu` etc. for another region; `--allow-install` if the CLI must be installed). Without `--apply` it only shows what it would change. Details are in [PERMISSIONS.md](PERMISSIONS.md). Re-run preflight after they say it is done. Do not retry commands one by one, and do not grant yourself access. After the setup the scan runs with no further prompts. |
+| `preflight: blocked` / 3 | The environment forbids a connection or a write. It lists exactly what is missing | Missing hosts: in auto mode re-run with them in the call's `allowed_domains`. The macOS settings `allowLocalBinding` and `enableWeakerNetworkIsolation`, or hosts outside auto mode: **stop** and tell the user, in one message, what is needed and why. They run `! sh "$SKILL_DIR/scripts/setup-permissions.sh" --apply` (with `--macos-tls --local-binding` if they accept those trade-offs). Details: [PERMISSIONS.md](PERMISSIONS.md). Re-run preflight after they say it is done. Do not retry commands one by one, and do not grant yourself access. |
 
 Say what you are about to ask and why in a sentence ("the Snyk CLI needs to write its cache and reach `api.snyk.io`"), so the request
 reads as part of the scan the user asked for.
@@ -125,7 +130,7 @@ Exit code `3` means an existing CLI is blocked by the environment (sandbox or fi
 
 ### 2. Make sure the CLI (and, for API mode, a token) is authenticated
 
-Do not ask about the region up front: with none set, the scripts use US-01, and the user is asked only if Snyk rejects their credentials (see "The Snyk region" below). If the check fails and no `SNYK_TOKEN` is set, **offer the user the choice** between browser login and an API token, without recommending either. Say what each needs: browser login completes on the user's own machine and is enough for CLI mode; an API token works from any machine and is required for API mode. Then do the matching steps below for them. Do not stop at "please authenticate".
+Do not ask about the region up front: with none set, the scripts use US-01, and the user is asked only if Snyk rejects their credentials (see "The Snyk region" below). If the check fails and no `SNYK_TOKEN` is set, **offer the user the choice** between browser login and an API token, without recommending either. Say what each needs: browser login completes on the user's own machine and is enough for CLI mode; an API token works from any machine and is required for API mode. Then do the matching steps below for them. Do not stop at "please authenticate". **In a sandboxed session** (preflight noted that `HOME` was redirected) the stored login of the real home is not visible and the OAuth callback on `127.0.0.1:8080` usually cannot bind, so use `SNYK_TOKEN` or `with-snyk-env.sh "$SNYK_BIN" auth --auth-type=token` (outbound only; the login is kept in the scratch folder for this session). Run any direct `snyk auth` through `with-snyk-env.sh`.
 
 ```bash
 sh "$SKILL_DIR/scripts/check-snyk-auth.sh" "$SNYK_BIN"
@@ -332,7 +337,9 @@ Only change code to fix findings if the user asks. After fixing, re-run the scan
 
 | Symptom | Cause and fix |
 |---------|---------------|
-| `open ...snyk-cli/<version>.lock: operation not permitted`, or denied connections to `api.snyk.io` | The agent's sandbox blocks the CLI's cache write or the network. Not a CLI or scan fault. Run `scripts/preflight.sh` and follow PERMISSIONS.md. |
+| `open ...snyk-cli/<version>.lock: operation not permitted`, or denied connections to `api.snyk.io` | The agent's sandbox blocks the CLI's cache write or the network. Not a CLI or scan fault. Run `scripts/preflight.sh` (which redirects the cache automatically) and follow PERMISSIONS.md. In auto mode name the Snyk hosts in `allowed_domains`. |
+| `Failed to start the proxy!: listen tcp 127.0.0.1:0: bind: operation not permitted` | Local port binding is blocked. A user setting, `sandbox.network.allowLocalBinding`. See PERMISSIONS.md; the user decides. |
+| `TLS certificate error (SNYK-CLI-0020)` or `x509 ... OSStatus -26276` on macOS | The sandbox blocks the OS trust service the Go-based CLI uses. A user setting, `sandbox.enableWeakerNetworkIsolation`, with a security trade-off. See PERMISSIONS.md. Do not use `--insecure` unless the user explicitly consents. |
 | `Command is experimental (SNYK-CLI-0015)` | Add `--experimental`. |
 | `missing Snyk organization UUID — run snyk auth or pass --org` | Almost always means the CLI is **not authenticated** or the token is invalid. Run `check-snyk-auth.sh`. If auth is fine, pass `--org=<org-id>` or run `snyk config set org=<org-id>`. |
 | `no scannable files found here` (exit `2`, no results file) | The directory has no source files the scan can use: everything was ignored, binary, empty, or over 1 MB. Run from the project root, or check `.gitignore`/`.snykignore`. |

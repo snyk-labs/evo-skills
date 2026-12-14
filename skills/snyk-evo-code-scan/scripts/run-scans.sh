@@ -28,6 +28,9 @@
 
 set -u
 
+# Redirect HOME to a writable folder when the CLI's cache and config folders are read-only (sandbox).
+. "$(cd "$(dirname "$0")" && pwd)/snyk-env.sh"
+
 snyk="${1:-}"
 [ -n "$snyk" ] || { echo "usage: run-scans.sh <snyk-bin> [out-dir] [--no-code] [--org <id>] [--region <code>] [--api-target <target> [--branch <b>]]" >&2; exit 2; }
 shift
