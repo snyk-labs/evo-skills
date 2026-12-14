@@ -15,7 +15,7 @@ An agent that opens this repository reads [AGENTS.md](AGENTS.md) first, then the
 ## What a scan needs
 
 - A Snyk account whose Organization has Evo code scanning enabled.
-- A credential. Set `SNYK_TOKEN` for the agent session, or complete the browser login the skill prints. The region comes from `SNYK_API_URL`, `SNYK_URL`, `SNYK_API` or the CLI's endpoint. When none is set and the default US-01 endpoint rejects the credentials, the skill asks you for your region instead of guessing. A token from another region needs `SNYK_API`. The skill lists the regional endpoints.
+- A credential. Set `SNYK_TOKEN` for the agent session, or complete the browser login the skill prints. The region comes from `SNYK_API_URL`, `SNYK_URL`, `SNYK_API` or the CLI's endpoint. When none is set the skill uses US-01, and it asks you for your region only if that endpoint rejects the credentials. A token from another region needs `SNYK_API`. The skill lists the regional endpoints.
 - A Snyk CLI that provides `rift test`. The skill installs the current stable CLI when the command is missing. Snyk CLI 1.1308.4 stable includes it. `--experimental` is required.
 
 ## Installing a skill

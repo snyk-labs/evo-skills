@@ -122,7 +122,9 @@ if [ "$blocked" = 1 ]; then
   echo "To run the scan, this session needs:"
   [ -n "$need_hosts" ] && echo "  network:  $need_hosts   (and app.snyk.io for browser login)"
   [ -n "$need_dirs" ]  && echo "  writable: $need_dirs"
-  echo "See PERMISSIONS.md in the skill directory for the exact settings to give the user. Ask once, with all of it."
+  echo "One-time setup, run by the USER (shows the change without --apply):"
+  echo "  ! sh \"$(cd "$(dirname "$0")" && pwd)/setup-permissions.sh\" --apply"
+  echo "See PERMISSIONS.md for details. Ask once, with all of it."
   echo "preflight: blocked"
   exit 3
 fi

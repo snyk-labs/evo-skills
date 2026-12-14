@@ -5,7 +5,7 @@
 #
 # Also reports the Snyk region (see region.sh): from SNYK_REGION, SNYK_API_URL, SNYK_URL, SNYK_API or
 # the CLI's configured endpoint. With none of them set, the CLI uses the US-01 endpoint, so the region
-# is US-01 only when that endpoint accepts the credentials; otherwise it prints "region: unknown".
+# is US-01 only when that endpoint accepts the credentials; otherwise it prints "region: unknown" (the caller asks the user only when the credential was refused).
 #
 # Exit codes: 0 authenticated, 1 not authenticated / credentials rejected, 2 snyk not found or bad region.
 
@@ -50,7 +50,7 @@ echo "credential source tried: $source_desc"
 if [ -n "$SNYK_REGION_API" ]; then
   echo "region: $SNYK_REGION_CODE (source: $SNYK_REGION_SOURCE), api endpoint: $SNYK_REGION_API"
 else
-  echo "region: unknown (no SNYK_API_URL, SNYK_URL, SNYK_API or CLI endpoint is set; the default US-01 endpoint was tried). Confirm the region with the user."
+  echo "region: unknown (no SNYK_API_URL, SNYK_URL, SNYK_API or CLI endpoint is set; the default US-01 endpoint was tried). If a credential was rejected above, ask the user which region the account is in; otherwise carry on with US-01."
 fi
 reason="$(printf '%s\n' "$out" | grep -E 'ERROR|Status:' | sed 's/^ *//; s/ *$//' | paste -sd ';' -)"
 [ -n "$reason" ] && echo "reason: $reason"

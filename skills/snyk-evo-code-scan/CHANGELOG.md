@@ -7,6 +7,9 @@
 - `install-snyk-cli.sh` no longer mistakes a sandbox-blocked CLI for a working or outdated one: it checks for `--experimental` in the combined help output, and exits 3 with the real cause when the CLI cannot write its cache.
 - `run-scans.sh` prints a hint pointing to preflight and PERMISSIONS.md when a failed scan's output looks like a permission or connection restriction.
 - SKILL.md: step 1 starts with the preflight, a security rule says permissions are the user's to grant, and troubleshooting has a row for the sandbox errors.
+- One-time setup instead of a prompt on every run: `scripts/setup-permissions.sh` (run by the user, shows the change unless `--apply`) merges the documented `sandbox.network.allowedDomains` and `sandbox.filesystem.allowWrite` entries into the user's Claude Code settings, keeps a backup, is idempotent and refuses a file it cannot parse. PERMISSIONS.md now leads with it. A skill or plugin cannot ship sandbox settings, so the setup is the user's one deliberate step; after it the scan needs no prompts.
+- PERMISSIONS.md fixes: the `.snyk-evo` entry is dropped (the project directory is already writable, and a `./` path in user settings resolves under `~/.claude`), and the unverified `permissions.allow` patterns are replaced by `allowed-tools` in the SKILL.md frontmatter.
+- The region is no longer asked up front: US-01 is used when none is set, and the user is asked only when Snyk rejects the credentials. In API mode the agent passes `--region SNYK-US-01` when none is set. SKILL.md, AGENTS.md, README.md and the `check-snyk-auth.sh` messages follow.
 
 ## 2.2.0 (2026-12-07)
 
