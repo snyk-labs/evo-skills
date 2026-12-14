@@ -9,18 +9,33 @@
 #   SNYK_CLI_CHANNEL   stable (default) or preview
 #   SNYK_FORCE_INSTALL set to 1 to download even if a usable snyk is already on PATH
 #
-# Exit codes: 0 success, 1 unsupported platform / missing tools, 2 download or checksum failure.
+# Exit codes: 0 success, 1 unsupported platform / missing tools, 2 download or checksum failure,
+# 3 an existing CLI is blocked by the environment (sandbox or file permissions): see preflight.sh.
 
 set -eu
+
+. "$(cd "$(dirname "$0")" && pwd)/snyk-env.sh"
 
 log() { printf '%s\n' "$*" >&2; }
 
 supports_rift() {
-  "$1" rift test --help 2>/dev/null | grep -q 'rift test'
+  "$1" rift test --help 2>&1 | grep -q -- '--experimental'
+}
+
+# A CLI that cannot write its cache (agent sandbox, read-only home) fails every command, including
+# --version. That is not "too old", and downloading another copy would fail the same way, so stop
+# with a message that names the real cause instead of reporting a CLI that was never checked.
+cli_blocked_by_environment() {
+  "$1" --version 2>&1 | grep -qiE 'operation not permitted|permission denied|EPERM|EACCES'
 }
 
 if [ "${SNYK_FORCE_INSTALL:-0}" != "1" ] && command -v snyk >/dev/null 2>&1; then
   existing="$(command -v snyk)"
+  if cli_blocked_by_environment "$existing"; then
+    log "$existing exists but cannot run: it is blocked from writing its cache or config (usually an agent sandbox)."
+    log "Run scripts/preflight.sh for the list of permissions to request, then see PERMISSIONS.md."
+    exit 3
+  fi
   if supports_rift "$existing"; then
     log "Using existing Snyk CLI $("$existing" --version 2>/dev/null) at $existing"
     printf '%s\n' "$existing"

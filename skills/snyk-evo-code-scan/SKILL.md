@@ -1,6 +1,7 @@
 ---
 name: snyk-evo-code-scan
 description: Run a Snyk Evo Code Scanning Agent (CSA) scan (`snyk rift test --experimental`) on a local project from the CLI, or on an SCM target imported into Snyk through the REST Test API, optionally with Snyk Code (SAST) in parallel, then build a self-contained HTML report. The report is one of three: a combined risk report (CSA and Snyk Code deduplicated into distinct risks, with a leadership summary and a technical appendix), a CSA-only risk report in the same layout, or the CSA vs SAST comparison. Also builds these reports from results that already exist. Installs and authenticates the Snyk CLI when needed (browser login or API token). Use when the user asks for an Evo code scan, a security risk report for leadership, to deduplicate CSA and Snyk Code results, to compare CSA with Snyk Code, a CSA vs SAST report, an agentic or AI security scan of their code, `snyk rift`, the Code Scanning Agent, to scan a repository imported into Snyk, or to find security vulnerabilities with Snyk Evo.
+allowed-tools: Bash(sh "${CLAUDE_SKILL_DIR}/scripts/*" *) Bash(python3 "${CLAUDE_SKILL_DIR}/scripts/*" *)
 ---
 
 # Snyk Evo Code Scanning Agent scan
@@ -30,8 +31,8 @@ Copy this checklist and work through it in order:
 
 ```
 - [ ] 0. Scope, report (only if both scanners) and CSA mode chosen by the user, one question at a time
-- [ ] 1. Snyk CLI with `rift test` available
-- [ ] 2. Region known or confirmed with the user; CLI authenticated (and, for SCM-target mode, a token for the REST API)
+- [ ] 1. Preflight passed (permissions and network), then Snyk CLI with `rift test` available
+- [ ] 2. CLI authenticated, region US-01 unless set or rejected (and, for SCM-target mode, a token for the REST API)
 - [ ] 3. Org, repository and branch confirmed; scans run (CSA, plus Snyk Code in parallel for options 1 and 3)
 - [ ] 4. Outcome (findings / clean / failed) determined from results.json
 - [ ] 5. Report built and verified
@@ -87,12 +88,34 @@ Settled examples: "just CSA" or "without Snyk Code" (scope CSA only, report 2, n
 
 Restate the choices in one line, then continue.
 
-### 1. Get a Snyk CLI that supports `rift test`
+### 1. Check the environment, then get a Snyk CLI that supports `rift test`
 
-The user never needs to install the CLI themselves: this step installs it when it is missing or too old. Tell the user what you are doing ("installing the Snyk CLI to `~/.local/bin`") rather than asking, since it needs no root and changes nothing else. Ask first only if the download is blocked and a different install route (package manager, admin rights) is needed.
+**Preflight first.** Agents often run in a sandbox that blocks what this scan needs: writing the Snyk CLI's cache and config files,
+connecting to `*.snyk.io`, and (on macOS) the CLI's local proxy and TLS check. The skill handles the first two by itself: when the
+cache and config folders are read-only, every script redirects `HOME` to `$TMPDIR/snyk-evo-home` (`scripts/snyk-env.sh`), and in
+**auto mode** you name the Snyk hosts in each Bash call's `allowed_domains` (`api.snyk.io`, `app.snyk.io`, plus `downloads.snyk.io` when
+installing and the regional hosts for another region). Find out what is left with one command, before installing or authenticating
+anything, so the user is asked for everything at once. Run every direct `snyk` or `api-scan.py` call through
+`sh "$SKILL_DIR/scripts/with-snyk-env.sh" <command>` so it sees the same redirected folders as the scripts:
 
 ```bash
 SKILL_DIR=/absolute/path/to/snyk-evo-code-scan
+# in auto mode, pass allowed_domains: ["api.snyk.io", "app.snyk.io", "downloads.snyk.io"] on this call
+sh "$SKILL_DIR/scripts/preflight.sh" "$(command -v snyk || echo snyk)" .snyk-evo; echo "exit $?"
+```
+
+| Last line / exit | Meaning | Do |
+|------------------|---------|----|
+| `preflight: ready` / 0 | CLI works, directories writable (possibly redirected), hosts reachable, TLS and local proxy fine | Skip to step 2 |
+| `preflight: install-needed` / 2 | CLI missing or too old, and the download host is reachable | Continue below |
+| `preflight: blocked` / 3 | The environment forbids a connection or a write. It lists exactly what is missing | Missing hosts: in auto mode re-run with them in the call's `allowed_domains`. The macOS settings `allowLocalBinding` and `enableWeakerNetworkIsolation`, or hosts outside auto mode: **stop** and tell the user, in one message, what is needed and why. They run `! sh "$SKILL_DIR/scripts/setup-permissions.sh" --apply` (with `--macos-tls --local-binding` if they accept those trade-offs). Details: [PERMISSIONS.md](PERMISSIONS.md). Re-run preflight after they say it is done. Do not retry commands one by one, and do not grant yourself access. |
+
+Say what you are about to ask and why in a sentence ("the Snyk CLI needs to write its cache and reach `api.snyk.io`"), so the request
+reads as part of the scan the user asked for.
+
+**Then the CLI.** The user never needs to install the CLI themselves: this step installs it when it is missing or too old. Tell the user what you are doing ("installing the Snyk CLI to `~/.local/bin`") rather than asking, since it needs no root and changes nothing else. Ask first only if the download is blocked and a different install route (package manager, admin rights) is needed.
+
+```bash
 SNYK_BIN="$(sh "$SKILL_DIR/scripts/install-snyk-cli.sh")"
 "$SNYK_BIN" --version
 ```
@@ -103,11 +126,11 @@ The script reuses a `snyk` already on `PATH` if it supports `rift test`. Otherwi
 
 Use `"$SNYK_BIN"` (the full path) for every later command, because the install directory may not be on `PATH`.
 
-If the script fails, read its stderr (network, proxy, unsupported platform, checksum mismatch) and fix the cause or use an alternative. Never skip the checksum check. Alternatives if the script cannot run: `npm install -g snyk`, `brew tap snyk/tap && brew install snyk`, or on Windows `scoop install snyk` / download `https://downloads.snyk.io/cli/stable/snyk-win.exe`. Afterwards confirm `snyk rift test --help` shows the `--experimental` flag.
+Exit code `3` means an existing CLI is blocked by the environment (sandbox or file permissions): go to PERMISSIONS.md, as for a blocked preflight. If the script fails otherwise, read its stderr (network, proxy, unsupported platform, checksum mismatch) and fix the cause or use an alternative. Never skip the checksum check. Alternatives if the script cannot run: `npm install -g snyk`, `brew tap snyk/tap && brew install snyk`, or on Windows `scoop install snyk` / download `https://downloads.snyk.io/cli/stable/snyk-win.exe`. Afterwards confirm `snyk rift test --help` shows the `--experimental` flag.
 
 ### 2. Make sure the CLI (and, for API mode, a token) is authenticated
 
-Confirm the region first when the check prints `region: unknown` (see "Confirm the Snyk region" below). Then, if the check fails and no `SNYK_TOKEN` is set, **offer the user the choice** between browser login and an API token, without recommending either. Say what each needs: browser login completes on the user's own machine and is enough for CLI mode; an API token works from any machine and is required for API mode. Then do the matching steps below for them. Do not stop at "please authenticate".
+Do not ask about the region up front: with none set, the scripts use US-01, and the user is asked only if Snyk rejects their credentials (see "The Snyk region" below). If the check fails and no `SNYK_TOKEN` is set, **offer the user the choice** between browser login and an API token, without recommending either. Say what each needs: browser login completes on the user's own machine and is enough for CLI mode; an API token works from any machine and is required for API mode. Then do the matching steps below for them. Do not stop at "please authenticate". **In a sandboxed session** (preflight noted that `HOME` was redirected) the stored login of the real home is not visible and the OAuth callback on `127.0.0.1:8080` usually cannot bind, so use `SNYK_TOKEN` or `with-snyk-env.sh "$SNYK_BIN" auth --auth-type=token` (outbound only; the login is kept in the scratch folder for this session). Run any direct `snyk auth` through `with-snyk-env.sh`.
 
 ```bash
 sh "$SKILL_DIR/scripts/check-snyk-auth.sh" "$SNYK_BIN"
@@ -115,7 +138,7 @@ sh "$SKILL_DIR/scripts/check-snyk-auth.sh" "$SNYK_BIN"
 
 Exit code 0 means authenticated; skip to step 3. Exit code 1 means not authenticated; the output names the credential source it tried and the reason (for example `401 Unauthorized`). Authenticate with one of the methods below. **Pick the method based on what is available — do not guess:**
 
-1. **`SNYK_TOKEN` is already set** in the environment: the CLI reads it automatically, so if the check passed there is nothing to do. If the check failed with `401`, the token is invalid, expired, or belongs to another region. If the check printed `region: unknown`, confirm the region with the user first (see "Confirm the Snyk region" below) and re-run the check. If it still fails, ask the user for a new token or offer the browser login (method 3). `SNYK_TOKEN` overrides stored credentials, so `unset SNYK_TOKEN` before using method 3.
+1. **`SNYK_TOKEN` is already set** in the environment: the CLI reads it automatically, so if the check passed there is nothing to do. If the check failed with `401`, the token is invalid, expired, or belongs to another region. The region is then the likeliest cause, so ask which region the account is in (see "The Snyk region" below) and re-run the check. If it still fails, ask the user for a new token or offer the browser login (method 3). `SNYK_TOKEN` overrides stored credentials, so `unset SNYK_TOKEN` before using method 3.
 2. **The user can give you a token** (personal API token from https://app.snyk.io/account, or a service account token): ask the user to set it as the `SNYK_TOKEN` environment variable for your session (or in their agent's secrets settings). If they hand it to you directly, export it rather than passing it on the command line:
 
    ```bash
@@ -142,9 +165,9 @@ API mode calls the REST API, which needs an API token. A browser (OAuth) login a
 
 The user also needs the org ID for API mode: Settings, General, **Organization ID** (or pass `--org <slug-or-id>`; `snyk config get org` shows the CLI's current one). The org must have the `evoCodeScanningAgent` entitlement, otherwise API mode returns `403`.
 
-Tell the user to put the token in the `SNYK_TOKEN` environment variable (or their agent's secret store). If they paste it into chat, `export` it without echoing it, and do not write it to any file in the repo. Verify with `sh "$SKILL_DIR/scripts/check-snyk-auth.sh" "$SNYK_BIN"`. On `401` with `region: unknown`, confirm the region with the user (next section) rather than guessing.
+Tell the user to put the token in the `SNYK_TOKEN` environment variable (or their agent's secret store). If they paste it into chat, `export` it without echoing it, and do not write it to any file in the repo. Verify with `sh "$SKILL_DIR/scripts/check-snyk-auth.sh" "$SNYK_BIN"`. On `401`, ask the user for their region (next section) rather than guessing.
 
-#### Confirm the Snyk region
+#### The Snyk region
 
 Credentials, the CLI and the REST API all have to point at the user's region. The scripts resolve it in this order (`scripts/region.sh`, and the same logic in `api-scan.py`):
 
@@ -153,7 +176,7 @@ Credentials, the CLI and the REST API all have to point at the user's region. Th
 3. `SNYK_API`, the CLI's own variable
 4. the CLI's configured endpoint (`snyk config get endpoint`, set by `snyk config environment <code>`)
 
-`check-snyk-auth.sh` prints a `region:` line. With none of the sources above set, the CLI uses US-01, so the region counts as known (US-01) only when the check passes. **If the check prints `region: unknown`, ask the user which region their Snyk account is in. Do not try regions one by one.** Offer the regions from the [Snyk regions table](https://docs.snyk.io/snyk-data-and-governance/regional-hosting-and-data-residency#available-snyk-regions), and say the region shows in the host of the Snyk web app they log in to:
+`check-snyk-auth.sh` prints a `region:` line. **With none of the sources above set, use US-01 and carry on: do not ask.** Most accounts are in US-01, and asking first is a question the user rarely needs. Ask only when Snyk **rejects the credentials** (a `401`, or `check-snyk-auth.sh` printing `region: unknown` together with a `reason:` that shows the credential was refused). A login that has simply not happened yet is not a rejection: start it against US-01. **When it is rejected, ask the user which region their Snyk account is in. Do not try regions one by one.** Offer the regions from the [Snyk regions table](https://docs.snyk.io/snyk-data-and-governance/regional-hosting-and-data-residency#available-snyk-regions), and say the region shows in the host of the Snyk web app they log in to:
 
 | Region | Web app | API base (`SNYK_API_URL`) |
 |--------|---------|---------------------------|
@@ -165,7 +188,7 @@ Credentials, the CLI and the REST API all have to point at the user's region. Th
 
 Single-tenant (Snyk Private Cloud) users give their own URL as `SNYK_API_URL`. `api-scan.py` refuses hosts outside `*.snyk.io` and `*.snykgov.io`, so ask the user before going further with such a URL.
 
-Apply the answer for this session: `export SNYK_API_URL=<api base>`, or pass `--region <code>` to `run-scans.sh` and `api-scan.py`. The scripts export `SNYK_API` from it, so the CLI and the REST calls use the same region. Do this **before** a browser login: for regions other than US-01, Snyk requires the environment to be set before authenticating. Run `"$SNYK_BIN" config environment <code>` (CLI 1.1293.0 or later) only if the user wants the region saved in the CLI config for later sessions, because it changes their global CLI settings. Re-run `check-snyk-auth.sh` afterwards. `python3 "$SKILL_DIR/scripts/api-scan.py" region --snyk-bin "$SNYK_BIN"` prints what API mode will use. It needs no token, and exits 3 when the region is unknown. API mode never falls back to US-01: with no region, `run-scans.sh --api-target` and `api-scan.py` stop and ask for one.
+Apply the answer for this session: `export SNYK_API_URL=<api base>`, or pass `--region <code>` to `run-scans.sh` and `api-scan.py`. The scripts export `SNYK_API` from it, so the CLI and the REST calls use the same region. Do this **before** a browser login: for regions other than US-01, Snyk requires the environment to be set before authenticating. Run `"$SNYK_BIN" config environment <code>` (CLI 1.1293.0 or later) only if the user wants the region saved in the CLI config for later sessions, because it changes their global CLI settings. Re-run `check-snyk-auth.sh` afterwards. `python3 "$SKILL_DIR/scripts/api-scan.py" region --snyk-bin "$SNYK_BIN"` prints what API mode will use. It needs no token, and exits 3 when the region is unknown. API mode does not guess inside the scripts: with no region, `run-scans.sh --api-target` and `api-scan.py` exit with an error. So in API mode pass `--region SNYK-US-01` when no region is set, and ask the user only if that returns a `401`.
 
 ### 3. Choose the org, repository and branch, then run the scans
 
@@ -199,7 +222,7 @@ Ask these one per message, in order, and skip any the user's words already settl
    - **API mode:** ask which branch. When the repository is also checked out here, offer its default branch (`git symbolic-ref --short refs/remotes/origin/HEAD`) and the current branch as choices. Always pass `--branch`. `run-scans.sh` falls back to `main` without it, and the repository may not have a `main`.
    - Both scanners test the same branch. In API mode there is no local checkout to match.
 
-Restate the target in one line (`region / org / repository / branch, scope, mode, report`), then run. Pass `--region <code>` when the user chose the region in this session.
+Restate the target in one line (`region / org / repository / branch, scope, mode, report`), then run. Pass `--region <code>` when the user chose the region in this session, and `--region SNYK-US-01` in API mode when none is set.
 
 #### Run the scans in parallel
 
@@ -222,7 +245,7 @@ sh "$SKILL_DIR/scripts/run-scans.sh" "$SNYK_BIN" .snyk-evo --org <org> --api-tar
 
 Either test can run alone: `api-scan.py scan --scanner csa|code --target <target> --branch <branch>`. The CSA test names the target by id (`snyk_ref`). The Snyk Code test names the repository by URL, SCM integration and branch (`{"type": "scm", "repo_url": ..., "integration_id": ..., "ref": <branch>}` with `scan_config.sast`), which `api-scan.py` reads from the target.
 
-The API calls need a token: `SNYK_TOKEN` (or `SNYK_PAT`), or the API token the CLI stored with `snyk auth --auth-type=token`. An OAuth browser login alone is not enough for the REST API. In that case, ask the user to set `SNYK_TOKEN` for the session. The org comes from `--org`, then `SNYK_ORG_ID`, then `snyk config get org`, and the region as described in "Confirm the Snyk region" (step 2). API mode never assumes US-01.
+The API calls need a token: `SNYK_TOKEN` (or `SNYK_PAT`), or the API token the CLI stored with `snyk auth --auth-type=token`. An OAuth browser login alone is not enough for the REST API. In that case, ask the user to set `SNYK_TOKEN` for the session. The org comes from `--org`, then `SNYK_ORG_ID`, then `snyk config get org`, and the region as described in "The Snyk region" (step 2): US-01 unless set or rejected.
 
 `run-scans.sh` deletes earlier results first, because a results file left from an earlier run would otherwise be mistaken for the result of a scan that failed. It starts both scanners at once and waits for both. It writes, in `.snyk-evo/`:
 
@@ -314,15 +337,18 @@ Only change code to fix findings if the user asks. After fixing, re-run the scan
 
 | Symptom | Cause and fix |
 |---------|---------------|
+| `open ...snyk-cli/<version>.lock: operation not permitted`, or denied connections to `api.snyk.io` | The agent's sandbox blocks the CLI's cache write or the network. Not a CLI or scan fault. Run `scripts/preflight.sh` (which redirects the cache automatically) and follow PERMISSIONS.md. In auto mode name the Snyk hosts in `allowed_domains`. |
+| `Failed to start the proxy!: listen tcp 127.0.0.1:0: bind: operation not permitted` | Local port binding is blocked. A user setting, `sandbox.network.allowLocalBinding`. See PERMISSIONS.md; the user decides. |
+| `TLS certificate error (SNYK-CLI-0020)` or `x509 ... OSStatus -26276` on macOS | The sandbox blocks the OS trust service the Go-based CLI uses. A user setting, `sandbox.enableWeakerNetworkIsolation`, with a security trade-off. See PERMISSIONS.md. Do not use `--insecure` unless the user explicitly consents. |
 | `Command is experimental (SNYK-CLI-0015)` | Add `--experimental`. |
 | `missing Snyk organization UUID — run snyk auth or pass --org` | Almost always means the CLI is **not authenticated** or the token is invalid. Run `check-snyk-auth.sh`. If auth is fine, pass `--org=<org-id>` or run `snyk config set org=<org-id>`. |
 | `no scannable files found here` (exit `2`, no results file) | The directory has no source files the scan can use: everything was ignored, binary, empty, or over 1 MB. Run from the project root, or check `.gitignore`/`.snykignore`. |
 | `Unspecified Error (SNYK-CLI-0000)` with exit `2` | The scan failed; read the detail lines below the error. Bad credentials produce this too, so re-run `check-snyk-auth.sh`. |
-| `401 Unauthorized` / `SNYK-0005` | Token invalid, expired, or wrong region. Check the `region:` line of `check-snyk-auth.sh`, confirm the region with the user, then re-authenticate. |
+| `401 Unauthorized` / `SNYK-0005` | Token invalid, expired, or wrong region. Check the `region:` line of `check-snyk-auth.sh`, ask the user which region the account is in (the first time US-01 was assumed), then re-authenticate. |
 | `code scanning is off ... until an admin fixes it` | The organization does not have Snyk Code / Evo code scanning enabled. A Snyk org admin must enable it, or use `--org` for an org where it is enabled. |
 | `rift test --help` prints the general CLI help | The CLI is too old. Re-run `install-snyk-cli.sh` with `SNYK_FORCE_INSTALL=1` (or `SNYK_CLI_CHANNEL=preview`). |
-| API mode: `401 Unauthorized` | The token is invalid, expired, or for another region. Confirm the region with the user and pass `--region` or set `SNYK_API_URL` (for example `https://api.eu.snyk.io`). |
-| API mode: `the Snyk region is unknown` | No region came from `--region`, `SNYK_API_URL`, `SNYK_URL`, `SNYK_API` or the CLI endpoint. Ask the user which region they are in. |
+| API mode: `401 Unauthorized` | The token is invalid, expired, or for another region (US-01 was assumed). Ask the user which region the account is in and pass `--region` or set `SNYK_API_URL` (for example `https://api.eu.snyk.io`). |
+| API mode: `the Snyk region is unknown` | No region came from `--region`, `SNYK_API_URL`, `SNYK_URL`, `SNYK_API` or the CLI endpoint. Re-run with `--region SNYK-US-01`, and ask the user for the region only if that is rejected. |
 | API mode: `403 Forbidden` | The org lacks the entitlement for that scanner (`evoCodeScanningAgent` for CSA, Snyk Code for SAST), or the token cannot reach that org. Check `--org`. |
 | API mode: `no target matches` | The repository is not imported into this org. Run `api-scan.py targets` and use an id or `owner/repo` from that list. The same repository can be imported more than once, so prefer the id when names repeat. |
 | API mode: job still running at timeout | Raise `--timeout`, or fetch the result later with `api-scan.py findings --test <test-id>` (add `--scanner code` for Snyk Code). The job ids are in `.snyk-evo/api-job.json` and `.snyk-evo/api-code-job.json`. |
@@ -337,6 +363,9 @@ For deeper diagnosis run the failing command with `-d` and pipe it to `snyk doct
 
 ## Security rules
 
+- Permissions are the user's to grant. When a write or connection is denied, ask once with the full list (PERMISSIONS.md). Do not edit the
+  agent's settings or sandbox configuration yourself, do not split a denied command into smaller steps, and do not look for another route
+  to the same access. If the user declines, say what could not be done and offer the manual `!` command or CLI-less alternatives.
 - Never print, log, or commit `SNYK_TOKEN` or any credential. Don't put tokens directly in command lines that get echoed into transcripts.
 - Don't disable TLS verification (`--insecure`) without the user's explicit consent.
 - Scan output can contain code snippets from the repository; treat it as sensitive as the code itself.

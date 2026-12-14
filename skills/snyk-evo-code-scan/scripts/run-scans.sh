@@ -28,6 +28,9 @@
 
 set -u
 
+# Redirect HOME to a writable folder when the CLI's cache and config folders are read-only (sandbox).
+. "$(cd "$(dirname "$0")" && pwd)/snyk-env.sh"
+
 snyk="${1:-}"
 [ -n "$snyk" ] || { echo "usage: run-scans.sh <snyk-bin> [out-dir] [--no-code] [--org <id>] [--region <code>] [--api-target <target> [--branch <b>]]" >&2; exit 2; }
 shift
@@ -153,5 +156,15 @@ fi
 printf '%s\n' "$csa_summary"
 echo "---"
 cat "$out/status.txt"
+
+# A scan that fails because the environment forbids a file write or a connection is not a scan problem.
+# Say so, so the agent asks the user for the permission instead of retrying or debugging the scan.
+if [ "$csa_outcome" = "failed" ]; then
+  if cat "$out/csa-stderr.txt" "$out/results.json" "$out/snyk-code-console.txt" 2>/dev/null \
+      | grep -qiE 'operation not permitted|permission denied|EPERM|EACCES|connection refused|no such host|proxy|tunnel|dial tcp|ENOTFOUND|ECONNREFUSED'; then
+    echo "hint: the scan failed in a way that looks like a sandbox, proxy or file-permission restriction, not a scan error." >&2
+    echo "hint: run scripts/preflight.sh, then see PERMISSIONS.md and ask the user once for what it lists." >&2
+  fi
+fi
 [ "$csa_ok" = 0 ] || exit 1
 exit 0

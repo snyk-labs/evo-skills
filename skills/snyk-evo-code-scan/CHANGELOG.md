@@ -1,5 +1,18 @@
 # Changelog
 
+## 2.3.0 (2026-12-14)
+
+- Smoother onboarding in sandboxed agents. New `scripts/preflight.sh` checks, before anything is installed or authenticated, that the Snyk CLI runs, supports `rift test`, can write its cache and config directories, and that the Snyk hosts are reachable. It ends with `preflight: ready`, `install-needed` or `blocked` (exit 0, 2, 3) and lists exactly what a blocked session needs.
+- New `PERMISSIONS.md`: what the scan needs (hosts, write paths), the steps for the agent (ask once, never grant yourself access, no retrying in smaller steps), and settings snippets for Claude Code, other agents and CI, plus the manual `!` fallback.
+- `install-snyk-cli.sh` no longer mistakes a sandbox-blocked CLI for a working or outdated one: it checks for `--experimental` in the combined help output, and exits 3 with the real cause when the CLI cannot write its cache.
+- `run-scans.sh` prints a hint pointing to preflight and PERMISSIONS.md when a failed scan's output looks like a permission or connection restriction.
+- SKILL.md: step 1 starts with the preflight, a security rule says permissions are the user's to grant, and troubleshooting has a row for the sandbox errors.
+- One-time setup instead of a prompt on every run: `scripts/setup-permissions.sh` (run by the user, shows the change unless `--apply`) merges the documented `sandbox.network.allowedDomains` and `sandbox.filesystem.allowWrite` entries into the user's Claude Code settings, keeps a backup, is idempotent and refuses a file it cannot parse. PERMISSIONS.md now leads with it. A skill or plugin cannot ship sandbox settings, so the setup is the user's one deliberate step; after it the scan needs no prompts.
+- PERMISSIONS.md fixes: the `.snyk-evo` entry is dropped (the project directory is already writable, and a `./` path in user settings resolves under `~/.claude`), and the unverified `permissions.allow` patterns are replaced by `allowed-tools` in the SKILL.md frontmatter.
+- Works in a sandbox with no settings changes where it can, the way other vendor CLI skills do: `scripts/snyk-env.sh` (sourced by every script) redirects `HOME` and the `XDG_*` folders to `$TMPDIR/snyk-evo-home` only when the CLI's own cache and config folders are not writable, and `scripts/with-snyk-env.sh <command>` gives direct `snyk` and `api-scan.py` calls the same environment. In auto mode the agent names the Snyk hosts in each call's `allowed_domains` instead of asking for a settings change. Auth then uses `SNYK_TOKEN` or `snyk auth --auth-type=token`.
+- `preflight.sh` now also detects the two limits the skill cannot work around on macOS, local port binding and TLS verification, and reports both in one message. `setup-permissions.sh` adds the hosts by default and the two settings (`sandbox.network.allowLocalBinding`, `sandbox.enableWeakerNetworkIsolation`) only on explicit `--local-binding` and `--macos-tls`, with the trade-offs documented; the cache and config write entries are now opt-in (`--persist-login`). PERMISSIONS.md is rewritten around this.
+- The region is no longer asked up front: US-01 is used when none is set, and the user is asked only when Snyk rejects the credentials. In API mode the agent passes `--region SNYK-US-01` when none is set. SKILL.md, AGENTS.md, README.md and the `check-snyk-auth.sh` messages follow.
+
 ## 2.2.0 (2026-12-07)
 
 - The comparison report is no longer described or labelled as being for a customer advisory board: the skill description, the eyebrow ("Scanner head-to-head") and the footer drop it.
