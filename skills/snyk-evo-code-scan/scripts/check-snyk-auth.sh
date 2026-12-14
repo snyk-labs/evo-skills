@@ -35,7 +35,7 @@ if out="$("$snyk" whoami --experimental 2>&1)" && [ -n "$out" ]; then
   echo "authenticated: yes"
   echo "user: $user"
   echo "credential source: $source_desc"
-  org="$("$snyk" config get org 2>/dev/null || true)"
+  org="$(snyk_config_get "$snyk" org)"
   echo "configured org: ${org:-<none, the preferred org of the account is used>}"
   if [ -n "$SNYK_REGION_API" ]; then
     echo "region: $SNYK_REGION_CODE (source: $SNYK_REGION_SOURCE)"

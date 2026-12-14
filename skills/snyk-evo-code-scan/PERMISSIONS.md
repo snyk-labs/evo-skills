@@ -9,7 +9,7 @@ what is missing when something is.
 | Sandbox limit | What the skill does |
 |---------------|---------------------|
 | The CLI's cache and config folders (`~/Library/Caches/snyk`, `~/.config/configstore`) are read-only | `scripts/snyk-env.sh` checks them and, only when they are not writable, points `HOME` and the `XDG_*` folders at `$TMPDIR/snyk-evo-home`. A normal terminal is untouched and keeps its login. Every script sources it; use `scripts/with-snyk-env.sh <command>` for a direct `snyk` or `api-scan.py` call |
-| The CLI's stored login is not visible after the redirect | Authenticate with `SNYK_TOKEN`, or `snyk auth --auth-type=token` (outbound only; the login is kept in the scratch folder) |
+| The CLI writes its config under `~/.config/configstore` | Only the cache needs redirecting. The config folder is left in place and read-only, so the CLI reads the user's existing Snyk login itself (nothing is copied or printed). With no stored login, use `SNYK_TOKEN`. `SNYK_EVO_ISOLATE_CONFIG=1` uses an empty config instead |
 | Snyk hosts are not on the network allowlist | In auto mode, name the hosts in the Bash call's `allowed_domains` (the classifier reviews them for that one command). Otherwise see the one-time setup |
 | The CLI download and `~/.local/bin` | The installer uses `$TMPDIR/snyk-evo-home/bin` when `HOME` is redirected (`SNYK_INSTALL_DIR` overrides) |
 
@@ -21,15 +21,17 @@ declare the hosts for the command. It needs no change to the user's settings.
 
 ## What the skill cannot work around
 
-The Snyk CLI is a Go program. On macOS two sandbox limits stop it, and both are user settings:
+The Snyk CLI is a Go program. On macOS one sandbox limit stops every scan, and it is a user setting. A second looks like a blocker but usually is not:
 
 | Symptom | Setting | Trade-off |
 |---------|---------|-----------|
-| `Failed to start the proxy!: listen tcp 127.0.0.1:0: bind: operation not permitted` | `sandbox.network.allowLocalBinding: true` | Opens localhost ports to every sandboxed command |
-| `TLS certificate error (SNYK-CLI-0020)`, or `x509 ... OSStatus -26276` | `sandbox.enableWeakerNetworkIsolation: true` | Lets sandboxed commands reach the macOS trust service. Claude Code documents it as reducing isolation, a possible data-exfiltration path |
+| `TLS certificate error (SNYK-CLI-0020)`, or `x509 ... OSStatus -26276` | `sandbox.enableWeakerNetworkIsolation: true` | Lets sandboxed commands reach the macOS trust service. Claude Code documents it as reducing isolation, a possible data-exfiltration path. `NODE_EXTRA_CA_CERTS`, `SSL_CERT_FILE` and `GODEBUG` do not avoid it (tested) |
+| `Failed to start the proxy!: ... bind: operation not permitted` | `sandbox.network.allowLocalBinding: true` | Only `snyk --version` and `snyk config` hit this; `rift test`, `code test` and `whoami` do not (tested). The skill no longer probes with them. Needed only if a scan command itself prints it |
 
 The agent must not set these, and `setup-permissions.sh` does not add them unless the user asks. The user decides. Do not use
 `--insecure` to get around the TLS error without the user's explicit consent.
+
+When TLS is the only blocker there are two ways forward, and the user picks one: (1) approve, through the agent's normal permission prompt, running the skill's own scripts (`check-snyk-auth.sh`, `run-scans.sh`) outside the sandbox, one at a time; if that is denied, do not rebuild the same command from smaller steps; or (2) run `! sh <skill-dir>/scripts/setup-permissions.sh --apply --macos-tls` once.
 
 ## One-time setup (the user runs it)
 
@@ -38,7 +40,7 @@ For users who prefer settings to per-command approval, or who are not in auto mo
 ```
 ! sh <skill-dir>/scripts/setup-permissions.sh                                 # shows what it would change, writes nothing
 ! sh <skill-dir>/scripts/setup-permissions.sh --apply                         # allowedDomains only (*.snyk.io, downloads.snyk.io)
-! sh <skill-dir>/scripts/setup-permissions.sh --apply --macos-tls --local-binding   # also the two macOS settings above
+! sh <skill-dir>/scripts/setup-permissions.sh --apply --macos-tls            # also the macOS TLS setting (add --local-binding only if a scan command prints the bind error)
 ```
 
 (`!` runs the command in the Claude Code session, outside the sandbox. In other agents, run it in a normal terminal.) It merges keys

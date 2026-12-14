@@ -54,7 +54,7 @@ snyk_resolve_region() {
   elif [ -n "${SNYK_API:-}" ]; then
     SNYK_REGION_API="$SNYK_API" SNYK_REGION_SOURCE="SNYK_API"
   else
-    _ep="$("$_snyk" config get endpoint 2>/dev/null || true)"
+    _ep="$(snyk_config_get "$_snyk" endpoint)"
     [ -n "$_ep" ] && SNYK_REGION_API="$_ep" SNYK_REGION_SOURCE="snyk config endpoint"
   fi
   if [ -n "$SNYK_REGION_API" ]; then
