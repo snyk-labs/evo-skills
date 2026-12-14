@@ -9,7 +9,7 @@ what is missing when something is.
 | Sandbox limit | What the skill does |
 |---------------|---------------------|
 | The CLI's cache and config folders (`~/Library/Caches/snyk`, `~/.config/configstore`) are read-only | `scripts/snyk-env.sh` checks them and, only when they are not writable, points `HOME` and the `XDG_*` folders at `$TMPDIR/snyk-evo-home`. A normal terminal is untouched and keeps its login. Every script sources it; use `scripts/with-snyk-env.sh <command>` for a direct `snyk` or `api-scan.py` call |
-| The CLI writes its config under `~/.config/configstore` | Only the cache needs redirecting. The config folder is left in place and read-only, so the CLI reads the user's existing Snyk login itself (nothing is copied or printed). With no stored login, use `SNYK_TOKEN`. `SNYK_EVO_ISOLATE_CONFIG=1` uses an empty config instead |
+| The CLI writes its config under `~/.config/configstore` | Only the cache needs redirecting. The config folder is left in place and read-only, so the CLI reads the user's existing Snyk login itself (nothing is copied or printed). With no stored login, the user runs `! snyk auth` once (outside the sandbox), or sets `SNYK_TOKEN`: `snyk auth` itself cannot run in the sandbox (OAuth: "no available port"; `--auth-type=token`: proxy bind, then TLS, then a read-only config). `SNYK_EVO_ISOLATE_CONFIG=1` uses an empty config instead |
 | Snyk hosts are not on the network allowlist | In auto mode, name the hosts in the Bash call's `allowed_domains` (the classifier reviews them for that one command). Otherwise see the one-time setup |
 | The CLI download and `~/.local/bin` | The installer uses `$TMPDIR/snyk-evo-home/bin` when `HOME` is redirected (`SNYK_INSTALL_DIR` overrides) |
 

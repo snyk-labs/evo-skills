@@ -2,6 +2,7 @@
 
 ## 2.3.0 (2026-12-14)
 
+- Correction: `snyk auth` does not work in a sandbox, in either mode (tested: OAuth fails with "no available port", `--auth-type=token` fails on the local proxy bind). The skill no longer suggests `--auth-type=token` as a sandbox route; for a user with no stored login it says to run `! snyk auth` once (outside the sandbox) or set `SNYK_TOKEN`.
 - Less to ask of the user in a sandbox. Tested on macOS: `snyk --version` and `snyk config get` fail on the CLI's local proxy bind, but `rift test`, `code test` and `whoami` do not, so preflight no longer treats the bind error as a blocker and no longer probes with `--version`. `snyk_config_get` ignores error text so it is never mistaken for a value (it was feeding the region and org lookups). The one remaining hard blocker is macOS TLS (`sandbox.enableWeakerNetworkIsolation`); `NODE_EXTRA_CA_CERTS`, `SSL_CERT_FILE` and `GODEBUG` do not avoid it. Preflight now offers two ways forward: approve the skill's own scripts outside the sandbox, or the one setting.
 - When `HOME` is redirected, only the cache is moved: the config folder stays in place and read-only, so the CLI reads the user's existing Snyk login and `SNYK_TOKEN` is no longer needed for a logged-in user (`SNYK_EVO_ISOLATE_CONFIG=1` opts out).
 - Fix: the SKILL.md `description` held an unquoted `: ` ("one of three: a combined risk report"), so strict YAML parsers rejected the frontmatter and `npx skills add` skipped the skill. It is now a folded block scalar.
