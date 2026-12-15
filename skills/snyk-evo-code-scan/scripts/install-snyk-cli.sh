@@ -37,11 +37,11 @@ if [ "${SNYK_FORCE_INSTALL:-0}" != "1" ] && command -v snyk >/dev/null 2>&1; the
     exit 3
   fi
   if supports_rift "$existing"; then
-    log "Using existing Snyk CLI $("$existing" --version 2>/dev/null) at $existing"
+    log "Using existing Snyk CLI $(snyk_version "$existing") at $existing"
     printf '%s\n' "$existing"
     exit 0
   fi
-  log "Found $existing ($("$existing" --version 2>/dev/null || echo unknown version)) but it does not support 'snyk rift test'; installing a newer standalone binary."
+  log "Found $existing ($(snyk_version "$existing")) but it does not support 'snyk rift test'; installing a newer standalone binary."
 fi
 
 channel="${SNYK_CLI_CHANNEL:-stable}"
@@ -121,11 +121,11 @@ mv "$tmp/snyk" "$install_dir/snyk"
 bin="$install_dir/snyk"
 
 if ! supports_rift "$bin"; then
-  log "Installed $("$bin" --version) but it does not expose 'snyk rift test'. Try SNYK_CLI_CHANNEL=preview."
+  log "Installed $(snyk_version "$bin") but it does not expose 'snyk rift test'. Try SNYK_CLI_CHANNEL=preview."
   exit 2
 fi
 
-log "Installed Snyk CLI $("$bin" --version) at $bin (checksum verified)"
+log "Installed Snyk CLI $(snyk_version "$bin") at $bin (checksum verified)"
 case ":$PATH:" in
   *":$install_dir:"*) ;;
   *) log "Note: $install_dir is not on PATH. Use the full path or run: export PATH=\"$install_dir:\$PATH\"" ;;

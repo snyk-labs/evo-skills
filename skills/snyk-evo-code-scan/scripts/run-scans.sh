@@ -161,9 +161,10 @@ cat "$out/status.txt"
 # Say so, so the agent asks the user for the permission instead of retrying or debugging the scan.
 if [ "$csa_outcome" = "failed" ]; then
   if cat "$out/csa-stderr.txt" "$out/results.json" "$out/snyk-code-console.txt" 2>/dev/null \
-      | grep -qiE 'operation not permitted|permission denied|EPERM|EACCES|connection refused|no such host|proxy|tunnel|dial tcp|ENOTFOUND|ECONNREFUSED'; then
+      | grep -qiE 'operation not permitted|permission denied|EPERM|EACCES|connection refused|no such host|proxy|tunnel|dial tcp|ENOTFOUND|ECONNREFUSED|TLS certificate|x509|OSStatus|start the proxy|missing Snyk organization UUID'; then
     echo "hint: the scan failed in a way that looks like a sandbox, proxy or file-permission restriction, not a scan error." >&2
     echo "hint: run scripts/preflight.sh, then see PERMISSIONS.md and ask the user once for what it lists." >&2
+    echo "hint: 'missing Snyk organization UUID' in a sandbox usually means the CLI could not look up the org because TLS verification failed (macOS), not that you are logged out. Pass --org <id> to skip the lookup, or see PERMISSIONS.md." >&2
   fi
 fi
 [ "$csa_ok" = 0 ] || exit 1

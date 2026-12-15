@@ -100,7 +100,21 @@ Restate the choices in one line, then continue.
 
 ### 1. Check the environment, then get a Snyk CLI that supports `rift test`
 
-**Preflight first.** Agents often run in a sandbox that blocks what this scan needs: writing the Snyk CLI's cache and config files,
+**Happy path (try this first).** If `snyk` is already on `PATH`, skip straight to running the scan, with nothing probed first:
+
+```bash
+SKILL_DIR=/absolute/path/to/snyk-evo-code-scan
+sh "$SKILL_DIR/scripts/run-scans.sh" "$(command -v snyk)" .snyk-evo            # or add --no-code (see step 3 for all options)
+```
+
+In auto mode pass `allowed_domains: ["api.snyk.io", "app.snyk.io"]` (plus the user's regional hosts) on that call. The scan commands
+(`rift test`, `code test`) are the ones that work in a sandbox. **Never run `snyk --version`, `snyk config ...`, `snyk auth` or any
+command with `--insecure` in a sandbox to "check first"**: they start a local proxy that the sandbox refuses (`Failed to start the
+proxy!`), which looks like a blocker but is not one for the scan itself. Read the result instead: `run-scans.sh` ends with the CSA
+outcome and `status.txt`. If it fails, `.snyk-evo/csa-stderr.txt` says why, and the run-scans hint names the cause (sandbox, TLS, auth).
+Only then run the preflight below. Go on to step 4 when it completes.
+
+**Preflight (when the happy path fails, or `snyk` is not installed).** Agents often run in a sandbox that blocks what this scan needs: writing the Snyk CLI's cache and config files,
 connecting to `*.snyk.io`, and (on macOS) the CLI's local proxy and TLS check. The skill handles the first two by itself: when the
 cache and config folders are read-only, every script redirects `HOME` to `$TMPDIR/snyk-evo-home` (`scripts/snyk-env.sh`), and in
 **auto mode** you name the Snyk hosts in each Bash call's `allowed_domains` (`api.snyk.io`, `app.snyk.io`, plus `downloads.snyk.io` when
@@ -127,7 +141,6 @@ reads as part of the scan the user asked for.
 
 ```bash
 SNYK_BIN="$(sh "$SKILL_DIR/scripts/install-snyk-cli.sh")"
-"$SNYK_BIN" --version
 ```
 
 The script logs progress to stderr and prints only the binary path to stdout, so don't merge the two streams when capturing it.
@@ -351,7 +364,7 @@ Only change code to fix findings if the user asks. After fixing, re-run the scan
 | `Failed to start the proxy!: listen tcp 127.0.0.1:0: bind: operation not permitted` | From `snyk --version` or `snyk config ...` in a sandbox. The scan commands (`rift test`, `code test`) do not need it, so ignore it unless a scan command itself prints it. If one does, `sandbox.network.allowLocalBinding` is the user's setting. See PERMISSIONS.md. |
 | `TLS certificate error (SNYK-CLI-0020)` or `x509 ... OSStatus -26276` on macOS | The sandbox blocks the OS trust service the Go-based CLI uses. A user setting, `sandbox.enableWeakerNetworkIsolation`, with a security trade-off. See PERMISSIONS.md. Do not use `--insecure` unless the user explicitly consents. |
 | `Command is experimental (SNYK-CLI-0015)` | Add `--experimental`. |
-| `missing Snyk organization UUID — run snyk auth or pass --org` | Almost always means the CLI is **not authenticated** or the token is invalid. Run `check-snyk-auth.sh`. If auth is fine, pass `--org=<org-id>` or run `snyk config set org=<org-id>`. |
+| `missing Snyk organization UUID — run snyk auth or pass --org` | Usually the CLI is **not authenticated** or the token is invalid. In a **sandbox** it can instead be the org lookup failing on TLS (macOS): check `preflight.sh`, and see PERMISSIONS.md. Run `check-snyk-auth.sh`. If auth is fine, pass `--org=<org-id>` or run `snyk config set org=<org-id>`. |
 | `no scannable files found here` (exit `2`, no results file) | The directory has no source files the scan can use: everything was ignored, binary, empty, or over 1 MB. Run from the project root, or check `.gitignore`/`.snykignore`. |
 | `Unspecified Error (SNYK-CLI-0000)` with exit `2` | The scan failed; read the detail lines below the error. Bad credentials produce this too, so re-run `check-snyk-auth.sh`. |
 | `401 Unauthorized` / `SNYK-0005` | Token invalid, expired, or wrong region. Check the `region:` line of `check-snyk-auth.sh`, ask the user which region the account is in (the first time US-01 was assumed), then re-authenticate. |

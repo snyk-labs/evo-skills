@@ -59,16 +59,21 @@ if ! command -v "$snyk" >/dev/null 2>&1; then
   add_host downloads.snyk.io
   add_dir "${SNYK_INSTALL_DIR:-$HOME/.local/bin}"
 else
-  ver_out="$("$snyk" --version 2>&1)"
+  if [ -n "${SNYK_EVO_HOME_REDIRECTED:-}" ]; then
+    # `snyk --version` needs a local port, which a sandbox refuses. The scan commands do not, so only ask them.
+    ver_out="unknown"
+  else
+    ver_out="$("$snyk" --version 2>&1)"
+  fi
   if is_denied "$ver_out"; then
     lock="$(printf '%s\n' "$ver_out" | sed -n 's/.*open \(.*\): operation not permitted.*/\1/Ip' | head -n1)"
     bad "the Snyk CLI cannot write its own cache${lock:+ ($lock)}. This is a sandbox or file-permission restriction, not a broken install."
-  elif printf '%s' "$ver_out" | grep -qiE 'start the proxy|bind: operation not permitted|listen tcp|TLS certificate|OSStatus'; then
+  elif [ "$ver_out" = "unknown" ] || printf '%s' "$ver_out" | grep -qiE 'start the proxy|bind: operation not permitted|listen tcp|TLS certificate|OSStatus'; then
     # `snyk --version` and `snyk config` try to start a local proxy, which a sandbox may refuse. The scan commands
     # (`rift test`, `code test`) do not, so this says nothing about whether the scan can run: check `rift test`.
     help_out="$("$snyk" rift test --help 2>&1)"
     if printf '%s' "$help_out" | grep -q -- '--experimental'; then
-      ok "the CLI supports 'rift test' (its version check needs a local port, which the scan does not)"
+      ok "the CLI supports 'rift test' (version not probed: that needs a local port, the scan does not)"
       cli_ok=1
     else
       note "could not read the CLI version here and 'rift test' is not available: install-snyk-cli.sh will install a current one."

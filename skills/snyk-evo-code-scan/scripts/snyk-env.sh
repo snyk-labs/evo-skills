@@ -68,8 +68,18 @@ fi
 
 # snyk_config_get <snyk-bin> <key>: print the value of `snyk config get <key>`, or nothing. Some CLI commands
 # fail in a sandbox and print an error block on stdout, which must never be mistaken for a value.
+# In a sandbox (HOME redirected) it prints nothing without running the CLI: `snyk config` needs a local port there.
 snyk_config_get() {
+  [ -z "${SNYK_EVO_HOME_REDIRECTED:-}" ] || return 0
   _v="$("$1" config get "$2" 2>/dev/null </dev/null || true)"
   case "$_v" in *[[:space:]]*|*ERROR*|"") _v="" ;; esac
   printf '%s' "$_v"
+}
+
+# snyk_version <snyk-bin>: print the CLI version for log lines, or "unknown". `snyk --version` needs a local port,
+# which a sandbox refuses, so it is not run when HOME was redirected. Nothing depends on the value.
+snyk_version() {
+  [ -z "${SNYK_EVO_HOME_REDIRECTED:-}" ] || { printf 'unknown'; return 0; }
+  _v="$("$1" --version 2>/dev/null </dev/null | grep -Eo '^[0-9]+\.[0-9]+\.[0-9]+[^ ]*' | head -n1)"
+  printf '%s' "${_v:-unknown}"
 }
