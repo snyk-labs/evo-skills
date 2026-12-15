@@ -25,11 +25,16 @@ The Snyk CLI is a Go program. On macOS one sandbox limit stops every scan, and i
 
 | Symptom | Setting | Trade-off |
 |---------|---------|-----------|
-| `TLS certificate error (SNYK-CLI-0020)`, or `x509 ... OSStatus -26276` | `sandbox.enableWeakerNetworkIsolation: true` | Lets sandboxed commands reach the macOS trust service. Claude Code documents it as reducing isolation, a possible data-exfiltration path. `NODE_EXTRA_CA_CERTS`, `SSL_CERT_FILE` and `GODEBUG` do not avoid it (tested) |
+| `TLS certificate error (SNYK-CLI-0020)`, or `x509 ... OSStatus -26276` | `sandbox.enableWeakerNetworkIsolation: true` | Lets sandboxed commands reach the macOS trust service. Claude Code documents it as reducing isolation, a possible data-exfiltration path. `NODE_EXTRA_CA_CERTS`, `SSL_CERT_FILE` and `GODEBUG` do not avoid it (tested). Neither does `--insecure` (see below) |
 | `Failed to start the proxy!: ... bind: operation not permitted` | `sandbox.network.allowLocalBinding: true` | Only `snyk --version` and `snyk config` hit this; `rift test`, `code test` and `whoami` do not (tested). The skill no longer probes with them. Needed only if a scan command itself prints it |
 
 The agent must not set these, and `setup-permissions.sh` does not add them unless the user asks. The user decides. Do not use
 `--insecure` to get around the TLS error without the user's explicit consent.
+
+**`--insecure` is not a workaround in the sandbox (tested).** With the flag, the CLI starts its own local proxy to skip certificate checks, so
+`whoami`, `rift test` and `code test` all fail with `Failed to start the proxy!: ... bind: operation not permitted`. It swaps the TLS
+blocker for the port-binding one, so the user would still need `sandbox.network.allowLocalBinding`. It would also send source code over
+connections whose certificates are not checked, so the skill does not use it. `enableWeakerNetworkIsolation` keeps verification on.
 
 When TLS is the only blocker there are two ways forward, and the user picks one: (1) approve, through the agent's normal permission prompt, running the skill's own scripts (`check-snyk-auth.sh`, `run-scans.sh`) outside the sandbox, one at a time; if that is denied, do not rebuild the same command from smaller steps; or (2) run `! sh <skill-dir>/scripts/setup-permissions.sh --apply --macos-tls` once.
 
