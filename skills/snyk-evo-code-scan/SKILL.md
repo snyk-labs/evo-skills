@@ -100,19 +100,22 @@ Restate the choices in one line, then continue.
 
 ### 1. Check the environment, then get a Snyk CLI that supports `rift test`
 
-**Happy path (try this first).** If `snyk` is already on `PATH`, skip straight to running the scan, with nothing probed first:
+**Happy path (try this first).** Get the newest stable CLI (like `npx snyk@latest`, but as one cached binary), then scan. The installer
+checks the published checksum and downloads only when a newer build exists, so repeat runs are instant. In auto mode pass
+`allowed_domains: ["downloads.snyk.io", "static.snyk.io", "api.snyk.io", "app.snyk.io"]` (plus the user's regional hosts) on these calls:
 
 ```bash
 SKILL_DIR=/absolute/path/to/snyk-evo-code-scan
-sh "$SKILL_DIR/scripts/run-scans.sh" "$(command -v snyk)" .snyk-evo            # or add --no-code (see step 3 for all options)
+SNYK_BIN="$(sh "$SKILL_DIR/scripts/install-snyk-cli.sh" | tail -n1)"
+sh "$SKILL_DIR/scripts/run-scans.sh" "$SNYK_BIN" .snyk-evo            # or add --no-code (see step 3 for all options)
 ```
 
-In auto mode pass `allowed_domains: ["api.snyk.io", "app.snyk.io"]` (plus the user's regional hosts) on that call. The scan commands
-(`rift test`, `code test`) are the ones that work in a sandbox. **Never run `snyk --version`, `snyk config ...`, `snyk auth` or any
-command with `--insecure` in a sandbox to "check first"**: they start a local proxy that the sandbox refuses (`Failed to start the
-proxy!`), which looks like a blocker but is not one for the scan itself. Read the result instead: `run-scans.sh` ends with the CSA
-outcome and `status.txt`. If it fails, `.snyk-evo/csa-stderr.txt` says why, and the run-scans hint names the cause (sandbox, TLS, auth).
-Only then run the preflight below. Go on to step 4 when it completes.
+Do not use an old `snyk` from `PATH` on purpose: versions differ in what they need from the sandbox (tested: 1.1308.4 only needed a local
+port for `--version` and `config`; 1.1309.1 also needs it for `rift test` and `whoami`). The installer uses the `PATH` copy only when the
+download fails, or with `SNYK_EVO_USE_PATH=1`. **Do not run `snyk --version`, `snyk config ...`, `snyk auth` or `--insecure` to "check
+first"** in a sandbox: they may start a local proxy that the sandbox refuses (`Failed to start the proxy!`). Read the result instead:
+`run-scans.sh` ends with the CSA outcome and `status.txt`. If it fails, `.snyk-evo/csa-stderr.txt` says why, and the run-scans hint names
+the cause (sandbox, TLS, local port, auth). Only then run the preflight below. Go on to step 4 when it completes.
 
 **Preflight (when the happy path fails, or `snyk` is not installed).** Agents often run in a sandbox that blocks what this scan needs: writing the Snyk CLI's cache and config files,
 connecting to `*.snyk.io`, and (on macOS) the CLI's local proxy and TLS check. The skill handles the first two by itself: when the
@@ -239,7 +242,7 @@ Ask these one per message, in order, and skip any the user's words already settl
    - **CLI mode:** CLI mode scans files on disk, not a branch. Show the current branch (`git branch --show-current`) and whether the tree has uncommitted changes (`git status --porcelain`), and offer: scan the checkout as it is (uncommitted changes included), or scan another branch. For another branch, do not check it out, stash, or reset in the user's working tree. Make a separate worktree for the scan instead, and remove it once the report is built:
 
      ```bash
-     scan_dir="$(mktemp -d)/scan"
+     scan_dir="$(mktemp -d "${TMPDIR:-/tmp}/snyk-evo.XXXXXX")/scan"
      git worktree add --detach "$scan_dir" <branch>
      ```
    - **API mode:** ask which branch. When the repository is also checked out here, offer its default branch (`git symbolic-ref --short refs/remotes/origin/HEAD`) and the current branch as choices. Always pass `--branch`. `run-scans.sh` falls back to `main` without it, and the repository may not have a `main`.
@@ -361,7 +364,7 @@ Only change code to fix findings if the user asks. After fixing, re-run the scan
 | Symptom | Cause and fix |
 |---------|---------------|
 | `open ...snyk-cli/<version>.lock: operation not permitted`, or denied connections to `api.snyk.io` | The agent's sandbox blocks the CLI's cache write or the network. Not a CLI or scan fault. Run `scripts/preflight.sh` (which redirects the cache automatically) and follow PERMISSIONS.md. In auto mode name the Snyk hosts in `allowed_domains`. |
-| `Failed to start the proxy!: listen tcp 127.0.0.1:0: bind: operation not permitted` | From `snyk --version` or `snyk config ...` in a sandbox. The scan commands (`rift test`, `code test`) do not need it, so ignore it unless a scan command itself prints it. If one does, `sandbox.network.allowLocalBinding` is the user's setting. See PERMISSIONS.md. |
+| `Failed to start the proxy!: listen tcp 127.0.0.1:0: bind: operation not permitted` | The CLI starts a local proxy and the sandbox refuses the port. Older builds (1.1308.x) did it only for `--version`, `config` and `auth`; 1.1309.1 does it for `rift test` and `whoami` too. The user's setting is `sandbox.network.allowLocalBinding: true` (`setup-permissions.sh --local-binding`), which keeps the sandbox on. See PERMISSIONS.md. |
 | `TLS certificate error (SNYK-CLI-0020)` or `x509 ... OSStatus -26276` on macOS | The sandbox blocks the OS trust service the Go-based CLI uses. A user setting, `sandbox.enableWeakerNetworkIsolation`, with a security trade-off. See PERMISSIONS.md. Do not use `--insecure` unless the user explicitly consents. |
 | `Command is experimental (SNYK-CLI-0015)` | Add `--experimental`. |
 | `missing Snyk organization UUID — run snyk auth or pass --org` | Usually the CLI is **not authenticated** or the token is invalid. In a **sandbox** it can instead be the org lookup failing on TLS (macOS): check `preflight.sh`, and see PERMISSIONS.md. Run `check-snyk-auth.sh`. If auth is fine, pass `--org=<org-id>` or run `snyk config set org=<org-id>`. |

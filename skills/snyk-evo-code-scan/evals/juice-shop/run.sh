@@ -8,7 +8,7 @@ set -eu
 here="$(cd "$(dirname "$0")" && pwd)"
 scripts="$here/../../scripts"
 repo="${1:?usage: run.sh <juice-shop-checkout> [out-dir]}"
-out="${2:-$(mktemp -d)}"
+out="${2:-$(mktemp -d "${TMPDIR:-/tmp}/snyk-evo.XXXXXX")}"
 mkdir -p "$out"
 python3 "$scripts/normalize.py" --csa "$repo/rift-output.json" --sast "$repo/snyk-code-output.json" --out "$out" --repo "$repo"
 cp "$here/decisions.json" "$out/decisions.json"
