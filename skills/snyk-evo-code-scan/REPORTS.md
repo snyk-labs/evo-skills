@@ -7,9 +7,9 @@ Turns one CSA run, and optionally one Snyk Code run on the same code, into a rep
 
 | Report | Inputs | Scripts after review | Output |
 |--------|--------|----------------------|--------|
-| **1. Combined risk report** | CSA + Snyk Code SARIF | `aggregate.py`, `render_findings.py` | `security-risks.html` |
-| **2. CSA-only risk report** | CSA only | `aggregate.py`, `render_findings.py` | `csa-findings.html` |
-| **3. CSA vs SAST comparison** | CSA + Snyk Code SARIF | `stats.py`, `render.py` | `csa-vs-sast.html` |
+| **1. Combined risk report** | CSA + Snyk Code SARIF | `aggregate.py`, `render_markdown.py` (HTML: `render_findings.py`) | `security-risks.md` (or `.html`) |
+| **2. CSA-only risk report** | CSA only | `aggregate.py`, `render_markdown.py` (HTML: `render_findings.py`) | `csa-findings.md` (or `.html`) |
+| **3. CSA vs SAST comparison** | CSA + Snyk Code SARIF | `stats.py`, `render_markdown.py --comparison` (HTML: `render.py`) | `csa-vs-sast.md` (or `.html`) |
 
 Pick 1 when the user wants the results, 2 when there is no Snyk Code run or they want CSA alone, and 3 when they want to compare the tools. If they have not said, ask. Reports 1 and 3 share the same review, so you can build both from one `decisions.json`.
 
@@ -27,6 +27,10 @@ The audience includes executives, so credibility matters more than the pitch. Ne
 
 If the results don't exist yet, run steps 0 to 4 of [SKILL.md](SKILL.md) first. Step 3 runs the scanners (in parallel when Snyk Code is included) and writes `.snyk-evo/results.json` and `.snyk-evo/snyk-code.sarif`.
 
+## Output format: Markdown by default
+
+Build the report as **Markdown** unless the user asks for HTML, a web page or something to open in a browser. Markdown is easy to read in the terminal and the editor, review, diff and paste into a ticket or PR. After the review steps below, render it with `python3 "$R/render_markdown.py" "$OUT"` (add `--comparison` for report 3, after `stats.py`), then `python3 "$R/verify.py" "$OUT/<report>.md" "$OUT"`. It reads the same `issues.json`, `stats.json` and `decisions.json` as the HTML renderers, so the review and the numbers do not change. Where the steps below say `render_findings.py` or `render.py`, that is the HTML path: use it only when HTML was asked for (the visual checks in a browser at 375px apply only to HTML).
+
 ## Workflow
 
 Set `R` to `$SKILL_DIR/scripts` and `OUT` to a working folder (`.snyk-evo/report` for a scan from step 3).
@@ -39,7 +43,7 @@ Set `R` to `$SKILL_DIR/scripts` and `OUT` to a working folder (`.snyk-evo/report
 - [ ] 5. Compute the numbers
 - [ ] 6. Render
 - [ ] 7. Verify, then look at the page
-- [ ] 8. Hand the HTML file to the user
+- [ ] 8. Hand the report to the user
 ```
 
 Steps 1 to 3 are the same for every report. From step 4 on, follow **Risk report (1 and 2)** or **Comparison (3)** below.

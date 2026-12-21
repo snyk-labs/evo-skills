@@ -3,7 +3,7 @@ name: snyk-evo-code-scan
 description: >-
   Run a Snyk Evo Code Scanning Agent (CSA) scan (`snyk rift test --experimental`) on a local project from the
   CLI, or on an SCM target imported into Snyk through the REST Test API, optionally with Snyk Code (SAST) in
-  parallel, then build a self-contained HTML report. The report is one of three: a combined risk report (CSA and
+  parallel, then build a Markdown report (HTML on request). The report is one of three: a combined risk report (CSA and
   Snyk Code deduplicated into distinct risks, with a leadership summary and a technical appendix), a CSA-only
   risk report in the same layout, or the CSA vs SAST comparison. Also builds these reports from results that
   already exist. Installs and authenticates the Snyk CLI when needed (browser login or API token). Use when the
@@ -307,10 +307,12 @@ R="$SKILL_DIR/scripts"; OUT=.snyk-evo/report
 python3 "$R/normalize.py" --csa .snyk-evo/results.json --sast .snyk-evo/snyk-code.sarif --out "$OUT" --repo "$PWD"   # option 2: no --sast
 python3 "$R/candidates.py" "$OUT"          # writes decisions.json; review every entry, then add the cards
 python3 "$R/aggregate.py" "$OUT"           # options 1 and 2
-python3 "$R/render_findings.py" "$OUT"     #   -> security-risks.html or csa-findings.html
+python3 "$R/render_markdown.py" "$OUT"     #   -> security-risks.md or csa-findings.md (the default format)
 python3 "$R/stats.py" "$OUT"               # option 3
-python3 "$R/render.py" "$OUT"              #   -> csa-vs-sast.html
-python3 "$R/verify.py" "$OUT/<page>.html" "$OUT"
+python3 "$R/render_markdown.py" "$OUT" --comparison   #   -> csa-vs-sast.md
+python3 "$R/verify.py" "$OUT/<report>.md" "$OUT"
+# HTML only when the user asks for HTML or a page to share: render_findings.py (options 1 and 2) or render.py (option 3),
+# then verify.py on the .html file
 ```
 
 In API mode pass `--csa .snyk-evo/api-findings.json`, which keeps the exploit walkthroughs, and `--sast .snyk-evo/api-code-findings.json`, which keeps the data flows used to group Snyk Code results into vulnerabilities. Pass the directory that was scanned as `--repo` (the worktree, if you made one). API mode scans no local directory: pass a local checkout of the same branch as `--repo` if there is one, or leave it out, and the report then shows no code snippets. Run `git worktree remove "$scan_dir"` only after the report is built and verified, because the report reads code snippets from it. The review is the part that needs judgment. Unreviewed duplicate and match proposals lean toward "CSA only", which overstates CSA's share and the risk count. A page built with `--allow-unreviewed` is marked DRAFT. Look at the page in a browser before handing it over, and don't publish it or share it externally unless the user asks.
@@ -323,7 +325,7 @@ Lead with the CSA outcome (`findings`, `clean`, or `failed`). If `failed`, say s
 - For each high/critical finding: title, file and line, why it is exploitable, and the suggested fix.
 - Snyk Code's outcome and result count (options 1 and 3).
 - The path to the report you built and its headline numbers: distinct risks and how many are critical or high (options 1 and 2), or the comparison counts (option 3).
-- Where the full results are (`.snyk-evo/results.json`, `.snyk-evo/snyk-code.sarif`, the report HTML).
+- Where the full results are (`.snyk-evo/results.json`, `.snyk-evo/snyk-code.sarif`, the report, a `.md` file unless the user asked for HTML).
 
 Only change code to fix findings if the user asks. After fixing, re-run the scans and compare the new outcome.
 

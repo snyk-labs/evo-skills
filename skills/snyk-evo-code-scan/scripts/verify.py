@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Check a rendered report before anyone looks at it.
 
-Usage: verify.py <report.html> [<out-dir>]
+Usage: verify.py <report.html|report.md> [<out-dir>]
 
 Checks: no internal project name, no unfilled placeholders, the inline script parses (node --check)
 and runs under a DOM stub at desktop and phone width, and the table has one row per item: the ledger
@@ -19,6 +19,30 @@ import tempfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 
+def verify_markdown(path, page, out_dir):
+    """Markdown report: no internal name, no placeholders, no raw HTML, and one register row per item."""
+    fails = []
+    hits = sorted(set(re.findall(r"(?i)\brift\w*", page)))
+    if hits:
+        fails.append("internal name present: %s" % ", ".join(hits))
+    if re.search(r"\{\{[a-zA-Z_]+\}\}|__DATA__", page):
+        fails.append("unfilled placeholder")
+    if re.search(r"<\s*(script|iframe|object|img|a|div|span|style)\b", page, re.I):
+        fails.append("raw HTML tag in the Markdown")
+    ipath = os.path.join(out_dir, "issues.json")
+    if "## Risk register" in page and os.path.exists(ipath):
+        want = json.load(open(ipath))["stats"]["issues"]
+        rows = len(re.findall(r"^\| R-\d+ \|", page, re.M))
+        if rows != want:
+            fails.append("register has %d rows, issues.json has %d" % (rows, want))
+    if fails:
+        print("FAIL: " + path)
+        for f in fails:
+            print("  - " + f)
+        sys.exit(1)
+    print("ok: " + path)
+
+
 def main():
     if len(sys.argv) < 2:
         print(__doc__)
@@ -27,6 +51,8 @@ def main():
     out_dir = sys.argv[2] if len(sys.argv) > 2 else os.path.dirname(path)
     page = open(path, encoding="utf-8").read()
     fails = []
+    if path.endswith(".md"):
+        return verify_markdown(path, page, out_dir)
     hits = sorted(set(re.findall(r"(?i)\brift\w*", page)))
     if hits:
         fails.append("internal name present: %s" % ", ".join(hits))
