@@ -44,7 +44,8 @@ if [ -z "${SNYK_EVO_HOME_REDIRECTED:-}" ] && [ "${SNYK_EVO_NO_REDIRECT:-0}" != "
       HOME="$_snyk_home"
       XDG_CONFIG_HOME="$_snyk_home/.config"
       _real_cfg="$SNYK_EVO_REAL_XDG_CONFIG_HOME"
-      if [ "${SNYK_EVO_ISOLATE_CONFIG:-0}" != "1" ] && [ -d "$_real_cfg/configstore" ] && [ -r "$_real_cfg/configstore" ]; then
+      # A login stored here earlier (scripts/auth-headless.sh in a sandbox) wins over the read-only real config.
+      if [ "${SNYK_EVO_ISOLATE_CONFIG:-0}" != "1" ] && [ ! -s "$_snyk_home/.config/configstore/snyk.json" ] && [ -d "$_real_cfg/configstore" ] && [ -r "$_real_cfg/configstore" ]; then
         XDG_CONFIG_HOME="$_real_cfg"
         SNYK_EVO_USING_REAL_CONFIG=1
         export SNYK_EVO_USING_REAL_CONFIG
