@@ -1,5 +1,5 @@
 // Minimal DOM stub: runs the report's inline script under Node and counts what it drew.
-// Usage: node stub.js <script.js> [viewport-width]
+// Usage: node stub.cjs <script.js> [viewport-width]
 const fs = require('fs');
 const vm = require('vm');
 const code = fs.readFileSync(process.argv[2], 'utf8');

@@ -137,7 +137,7 @@ def main():
         "with_fix": sum(1 for i in issues if (i["fix"] or "").strip()),
         "csa_raw": N["csa"]["raw"], "csa_dups": N["csa"]["raw"] - len(distinct), "csa_distinct": len(distinct),
         "csa_format": N["csa"]["format"], "csa_scan_id": N["csa"]["scan_id"],
-        "sast_raw": N["sast"]["raw"], "sast_version": N["sast"].get("tool_version"),
+        "sast_raw": N["sast"]["raw"], "sast_tooling_dropped": N["sast"].get("tooling_dropped", 0), "sast_version": N["sast"].get("tool_version"),
         "sast_excluded": len(excl), "sast_excluded_by_reason": dict(collections.Counter(r["excluded"] for r in excl)),
         "sast_prod": len(prod), "sast_merged": len(absorbed), "sast_grouped": grouped_away,
         "sast_issues": sum(1 for i in issues if i["sources"] == ["snyk-code"]),

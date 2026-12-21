@@ -51,7 +51,7 @@ def main():
             fails.append("node --check failed: " + r.stderr.strip()[:400])
         else:
             for width in (1200, 375):
-                r = subprocess.run([node, os.path.join(HERE, "stub.js"), js, str(width)], capture_output=True, text=True)
+                r = subprocess.run([node, os.path.join(HERE, "stub.cjs"), js, str(width)], capture_output=True, text=True)
                 if r.returncode:
                     fails.append("script threw at %dpx: %s" % (width, r.stderr.strip()[:400]))
                     continue

@@ -226,6 +226,9 @@ def main():
     if combined:
         right.append("CSA severity is CSA&#39;s rating of exploitability in this code. Snyk Code severity is the rule level "
                      "(error = high, warning = medium, note = low). A merged risk keeps CSA&#39;s rating.")
+        if S.get("sast_tooling_dropped"):
+            right.append("%s under the agent tooling folders (<code>.agents/</code>, <code>.claude/</code> and similar) %s left out: they are installed tools, not this project&#39;s code." % (
+                plural(S["sast_tooling_dropped"], "Snyk Code result"), "was" if S["sast_tooling_dropped"] == 1 else "were"))
         if S["sast_excluded"]:
             reasons = S["sast_excluded_by_reason"]
             parts = []

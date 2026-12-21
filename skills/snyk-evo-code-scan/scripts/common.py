@@ -107,6 +107,9 @@ TEXT_CLASS = [
 
 IAC_FILE = re.compile(r"(^|/)(dockerfile[^/]*|docker-compose[^/]*\.ya?ml|[^/]+\.tf|[^/]+\.tfvars|chart\.yaml|values\.yaml|"
                       r"\.github/workflows/[^/]+|k8s/[^/]+|kubernetes/[^/]+|[^/]*\.dockerfile)$", re.I)
+# Files that belong to the agent's own tooling (installed skills, agent config) or to the scan itself, not to the project.
+# Snyk Code scans every file in the checkout, so skills installed under .agents/ or .claude/ would otherwise show up as findings.
+TOOLING_PATH = re.compile(r"(^|/)(\.agents|\.claude|\.cursor|\.codex|\.gemini|\.windsurf|\.opencode|\.snyk-evo|node_modules)(/|$)")
 TEST_PATH = re.compile(r"(^|/)(test|tests|spec|specs|__tests__|__mocks__|fixtures?|e2e|cypress|testdata)(/|$)|"
                        r"\.(spec|test)\.[a-z0-9]+$|_test\.[a-z0-9]+$", re.I)
 

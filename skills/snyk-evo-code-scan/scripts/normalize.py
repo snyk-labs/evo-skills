@@ -19,7 +19,7 @@ import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from common import (IAC_FILE, SARIF_LEVEL, TEST_PATH, die, dump_json, group_sast, load_json, norm_path, rest_code_to_sarif,
+from common import (IAC_FILE, SARIF_LEVEL, TEST_PATH, TOOLING_PATH, die, dump_json, group_sast, load_json, norm_path, rest_code_to_sarif,
                     rule_class,
                     short_hash, text_class)
 
@@ -199,12 +199,15 @@ def load_sast(path, repo):
         die("%s has no SARIF runs" % path)
     driver = (run.get("tool") or {}).get("driver") or {}
     rules = {r.get("id"): r for r in driver.get("rules") or []}
-    results, seen = [], {}
+    results, seen, tooling = [], {}, 0
     for r in run.get("results") or []:
         rid = r.get("ruleId") or "unknown"
         rule = rules.get(rid, {})
         pl = ((r.get("locations") or [{}])[0]).get("physicalLocation") or {}
         f = norm_path((pl.get("artifactLocation") or {}).get("uri"))
+        if TOOLING_PATH.search(f):
+            tooling += 1   # an installed agent skill or tool config, not the project's code: never part of the report
+            continue
         line = (pl.get("region") or {}).get("startLine")
         cwes = (rule.get("properties") or {}).get("cwe") or []
         excluded = None
@@ -234,7 +237,7 @@ def load_sast(path, repo):
         if part and not part[0]["excluded"]:
             grouping = folded
     return {"source": os.path.basename(path), "tool_version": driver.get("semanticVersion") or driver.get("version"),
-            "raw": len(results), "results": results, "grouping": grouping,
+            "raw": len(results), "tooling_dropped": tooling, "results": results, "grouping": grouping,
             "flows": sum(1 for r in results if r["source"])}
 
 
@@ -276,6 +279,8 @@ def main():
     excl = sum(1 for r in sast["results"] if r["excluded"])
     if sast["present"]:
         vulns = len({r["vuln"] for r in sast["results"] if not r["excluded"]})
+        if sast.get("tooling_dropped"):
+            print("Snyk Code: ignored %d results under agent tooling folders (.agents/, .claude/, ...), which are not project code." % sast["tooling_dropped"])
         print("CSA: %d findings (%s). Snyk Code: %d results, %d excluded as test code, %d on application code = "
               "%d vulnerabilities (%s)." % (len(csa), fmt, sast["raw"], excl, sast["raw"] - excl, vulns,
                                             ", ".join("%d %s" % (n, g) for g, n in sast["grouping"].items() if n) or "no repeats"))

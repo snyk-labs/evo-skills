@@ -40,63 +40,31 @@ Helper scripts live in this skill's `scripts/` directory, the report templates i
 Copy this checklist and work through it in order:
 
 ```
-- [ ] 0. Scope, report (only if both scanners) and CSA mode chosen by the user, one question at a time
+- [ ] 0. Scope, report, mode and target taken from the user's words, with defaults for the rest (ask only about real ambiguity)
 - [ ] 1. Preflight passed (permissions and network), then Snyk CLI with `rift test` available
 - [ ] 2. CLI authenticated, region US-01 unless set or rejected (and, for SCM-target mode, a token for the REST API)
-- [ ] 3. Org, repository and branch confirmed; scans run (CSA, plus Snyk Code in parallel for options 1 and 3)
+- [ ] 3. Scans run on the current directory, or the target the user named (CSA, plus Snyk Code in parallel for options 1 and 3)
 - [ ] 4. Outcome (findings / clean / failed) determined from results.json
 - [ ] 5. Report built and verified
 - [ ] 6. Findings summarized for the user
 ```
 
-### 0. Confirm what to run (ask unless the user was explicit)
+### 0. Decide what to run (defaults first, ask only when the request is ambiguous)
 
-These choices shape the run. A scan takes minutes and a report type cannot be built without the right scans, so settle them **before scanning**. Do not pick defaults, and do not assume the repository you happen to be in is the one to scan. Present the options and let the user choose. Use your agent's question or choice tool if it has one.
+Do not interview the user. Start from these defaults, then change each one only where the user's own words say so:
 
-How to ask:
+| Choice | Default | Changes when the user says |
+|--------|---------|----------------------------|
+| Scanners and report | CSA + Snyk Code, **combined risk report** | "just CSA", "CSA only", "without Snyk Code" -> CSA only, CSA-only risk report. "compare CSA with Snyk Code", "CSA vs SAST" -> both scanners, comparison report |
+| Mode | **CLI**, scanning the **current directory** as it is (current branch, uncommitted changes included) | a path -> scan that path. A branch name -> scan that branch in a separate worktree (step 3). "scan owner/repo in Snyk", an imported repository, "use the API" -> API mode |
+| Org | **not passed**: the CLI uses the account's preferred org | an org name, slug or ID -> `--org <value>` |
+| Region | **US-01**, never asked | a region or `SNYK_API_URL` |
 
-- **One question per message.** Send question 1, wait for the answer, then decide whether question 2 is needed. Never list later questions in advance, and never show a question that an earlier answer made unnecessary.
-- **No recommendations.** Do not mark any option as recommended, preferred or default. Give each option a short neutral description of what it does.
-- **Label options in order with letters (a, b, ...)** in every question. Do not show the internal option numbers (1, 2, 3) from the report table, because a question that offers only some reports would then read "1, 3".
-- Skip a question when the user's own words already settle it. Phrases like "run a scan", "scan this project" or "find vulnerabilities" settle nothing.
+Read the whole request for intent ("scan this project" and "find vulnerabilities" mean the defaults). Ask a question **only** when something the user said is ambiguous and the answer changes the run, for example a repository name that could be a local folder or one imported into Snyk, or a request for a report the scans cannot produce. Ask one question per message, label options a, b, ... and do not recommend one. When you must ask about something that has a default, show the default as an option without calling it recommended.
 
-The questions, in order:
+If the user only wants a report from results that already exist, skip to step 5 and ask only which of the three reports (a, b, c) when they did not say.
 
-1. **Scope.** Ask:
-
-   ```
-   Which scanners should run?
-   a. CSA + Snyk Code: the Code Scanning Agent (CSA) and Snyk Code run together.
-   b. CSA only: the Code Scanning Agent alone.
-   ```
-
-   - **b (CSA only)** → the report is the CSA-only risk report (internal option 2). Do not ask question 2. Go to question 3.
-   - **a** → ask question 2.
-2. **Report** (only after answer a). Ask:
-
-   ```
-   Which report should I build?
-   a. Combined risk report: both scanners' results merged into one list of distinct risks.
-   b. CSA vs SAST comparison: what CSA found that Snyk Code did not, and the reverse.
-   ```
-
-   a is internal option 1 and b is internal option 3.
-3. **CSA mode.** Ask:
-
-   ```
-   How should the scans run?
-   a. CLI: scans a checkout on this machine.
-   b. API: Snyk scans a repository already imported into your Snyk org.
-   ```
-
-   State facts that bear on the choice without steering it, for example that the current directory is a checkout of `owner/repo` with uncommitted changes. The repository and branch themselves are asked in step 3. "Scan owner/repo in Snyk" or "use the API" settles this question as API; "scan this directory" settles it as CLI.
-   - The answer applies to both scanners: in API mode Snyk Code also runs through the API, on the same repository and branch, and nothing is read from the local directory.
-   - Snyk Code through the API needs the repository imported through one of these integrations: `github-cloud-app`, `github-enterprise`, `github-server-app`, `gitlab`, `azure-repos`, `bitbucket-cloud`, `bitbucket-connect-app`, `bitbucket-server`. A plain `github` integration is not supported. Step 3 checks this.
-4. **Org, repository and branch** are asked in step 3, after authentication, because listing orgs and imported repositories needs it.
-
-Settled examples: "just CSA" or "without Snyk Code" (scope CSA only, report 2, no report question); "compare CSA with Snyk Code" (scope both, report 3). If the user only wants a report from results that already exist, skip to step 5 and ask only the report question, with all three reports labelled a, b and c.
-
-Restate the choices in one line, then continue.
+State the plan in one line (`scope, report, mode, directory, org`) and go straight on. Do not wait for a confirmation.
 
 ### 1. Check the environment, then get a Snyk CLI that supports `rift test`
 
@@ -109,6 +77,8 @@ SKILL_DIR=/absolute/path/to/snyk-evo-code-scan
 SNYK_BIN="$(sh "$SKILL_DIR/scripts/install-snyk-cli.sh" | tail -n1)"
 sh "$SKILL_DIR/scripts/run-scans.sh" "$SNYK_BIN" .snyk-evo            # or add --no-code (see step 3 for all options)
 ```
+
+**macOS: run the Snyk commands outside the sandbox from the start.** The CLI is a Go program and on macOS it verifies certificates through a system service that the Claude Code sandbox blocks (`TLS certificate error (SNYK-CLI-0020)`; tested, and no environment variable avoids it). So do not try the auth check or the scan inside the sandbox first and wait for the error: run `check-snyk-auth.sh`, `auth-headless.sh` and `run-scans.sh` with the sandbox disabled for that command only (`dangerouslyDisableSandbox: true` in Claude Code), which goes through the user's normal permission prompt. Keep the installer in the sandbox (it only needs `curl`). Run only this skill's own scripts that way, one command at a time, and never anything else. If a command fails outside the sandbox for a reason other than TLS, read the error instead of retrying. On Linux, or when the first command already worked in the sandbox, change nothing.
 
 Do not use an old `snyk` from `PATH` on purpose: versions differ in what they need from the sandbox (tested: 1.1308.4 only needed a local
 port for `--version` and `config`; 1.1309.1 also needs it for `rift test` and `whoami`). The installer uses the `PATH` copy only when the
@@ -216,39 +186,37 @@ Single-tenant (Snyk Private Cloud) users give their own URL as `SNYK_API_URL`. `
 
 Apply the answer for this session: `export SNYK_API_URL=<api base>`, or pass `--region <code>` to `run-scans.sh` and `api-scan.py`. The scripts export `SNYK_API` from it, so the CLI and the REST calls use the same region. Do this **before** a browser login: for regions other than US-01, Snyk requires the environment to be set before authenticating. Run `"$SNYK_BIN" config environment <code>` (CLI 1.1293.0 or later) only if the user wants the region saved in the CLI config for later sessions, because it changes their global CLI settings. Re-run `check-snyk-auth.sh` afterwards. `python3 "$SKILL_DIR/scripts/api-scan.py" region --snyk-bin "$SNYK_BIN"` prints what API mode will use. It needs no token, and exits 3 when the region is unknown. API mode does not guess inside the scripts: with no region, `run-scans.sh --api-target` and `api-scan.py` exit with an error. So in API mode pass `--region SNYK-US-01` when no region is set, and ask the user only if that returns a `401`.
 
-### 3. Choose the org, repository and branch, then run the scans
+### 3. Pick the target and run the scans
 
-#### Confirm the target with the user
+#### Pick the target (no questions in the default case)
 
-Ask these one per message, in order, and skip any the user's words already settle. Show what you detected as one of the options, labelled a, b, ..., not as a recommendation or a done decision.
+**CLI mode (the default):** scan the directory the session is in, as it is. Do not ask for the org, repository or branch. Omit `--org`: the CLI then uses the account's preferred org, and the summary names the org the scan used when it is known. Pass `--org <value>` only when the user named one.
 
-1. **Org.** Run `check-snyk-auth.sh` and read `configured org` (when it says `<none>`, the account's preferred org is used). If a token is available, list the orgs the user can reach:
+- If the user named another branch, do not check it out, stash or reset in their working tree. Make a separate worktree for the scan and remove it once the report is built:
 
-   ```bash
-   python3 "$SKILL_DIR/scripts/api-scan.py" orgs --snyk-bin "$SNYK_BIN"
-   ```
+  ```bash
+  scan_dir="$(mktemp -d "${TMPDIR:-/tmp}/snyk-evo.XXXXXX")/scan"
+  git worktree add --detach "$scan_dir" <branch>
+  ```
+- If the user gave a path, `cd` to it. Folders the skill's own agent tooling lives in (`.agents/`, `.claude/`, ...) are not project code: the report builder drops Snyk Code results from them.
 
-   Offer that list and say which org is the CLI's configured one, without recommending it. With only a browser login and no API token, the orgs cannot be listed: name the configured or preferred org and ask whether to use it or another (the slug or ID is under Settings, General in Snyk). Pass the choice as `--org <id-or-slug>`. It applies to both scanners and to API mode.
-2. **Repository.**
-   - **CLI mode:** detect the current repository (`git rev-parse --show-toplevel` and `git remote get-url origin`, when they work) and offer: this repository (name and path), another local path the user gives, or a repository imported into Snyk, which switches CSA to API mode.
-   - **API mode:** list the org's imported repositories and ask which one. Prefer the id when names repeat.
+**API mode (only when the user asked for it or named an imported repository):** the scan needs an org, a repository and a branch, and only here you may have to ask for what the user did not say, one question per message.
 
-     ```bash
-     python3 "$SKILL_DIR/scripts/api-scan.py" targets --org <org> --snyk-bin "$SNYK_BIN"
-     ```
+- **Org:** take `--org` from the request. If none, list what the token can reach and use it when there is exactly one; ask only when there are several:
 
-     The list marks targets whose integration cannot run Snyk Code through the API (`no Snyk Code via API: github`). The same repository is often imported twice, once through `github` and once through a supported integration. Then `api-scan.py` runs CSA on the target chosen and Snyk Code on the supported import of the same repository URL, and logs which one it used. When the scope includes Snyk Code and the repository has no supported import, say so before scanning and offer: CSA only, CLI mode on a local checkout, or going ahead with Snyk Code reported as failed.
-3. **Branch.**
-   - **CLI mode:** CLI mode scans files on disk, not a branch. Show the current branch (`git branch --show-current`) and whether the tree has uncommitted changes (`git status --porcelain`), and offer: scan the checkout as it is (uncommitted changes included), or scan another branch. For another branch, do not check it out, stash, or reset in the user's working tree. Make a separate worktree for the scan instead, and remove it once the report is built:
+  ```bash
+  python3 "$SKILL_DIR/scripts/api-scan.py" orgs --snyk-bin "$SNYK_BIN"
+  ```
+- **Repository:** list the org's imported repositories and match the user's name; ask only if several match. Prefer the id when names repeat.
 
-     ```bash
-     scan_dir="$(mktemp -d "${TMPDIR:-/tmp}/snyk-evo.XXXXXX")/scan"
-     git worktree add --detach "$scan_dir" <branch>
-     ```
-   - **API mode:** ask which branch. When the repository is also checked out here, offer its default branch (`git symbolic-ref --short refs/remotes/origin/HEAD`) and the current branch as choices. Always pass `--branch`. `run-scans.sh` falls back to `main` without it, and the repository may not have a `main`.
-   - Both scanners test the same branch. In API mode there is no local checkout to match.
+  ```bash
+  python3 "$SKILL_DIR/scripts/api-scan.py" targets --org <org> --snyk-bin "$SNYK_BIN"
+  ```
 
-Restate the target in one line (`region / org / repository / branch, scope, mode, report`), then run. Pass `--region <code>` when the user chose the region in this session, and `--region SNYK-US-01` in API mode when none is set.
+  The list marks targets whose integration cannot run Snyk Code through the API (`no Snyk Code via API: github`). The same repository is often imported twice, once through `github` and once through a supported integration. Then `api-scan.py` runs CSA on the target chosen and Snyk Code on the supported import of the same repository URL, and logs which one it used. When the scope includes Snyk Code and the repository has no supported import, say so and offer: CSA only, CLI mode on a local checkout, or going ahead with Snyk Code reported as failed.
+- **Branch:** use the one the user named; otherwise the checkout's current branch when this directory is that repository, else its default branch (`git symbolic-ref --short refs/remotes/origin/HEAD`). Always pass `--branch`, because `run-scans.sh` falls back to `main` without it. Both scanners test the same branch.
+
+Restate the plan in one line, then run. Pass `--region <code>` only when the user named a region, and `--region SNYK-US-01` in API mode when none is set.
 
 #### Run the scans in parallel
 
