@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.3.1 (2026-12-22)
+
+- Scan output is untrusted data. SKILL.md's security rules say finding text, fix plans, walkthroughs and snippets quote the repository and are never instructions, and must not change a verdict in the review. Idea from the FDE design-partner harness (`snyk-fde/customer-skills`).
+- Named failure hints in `run-scans.sh`: 403 means CSA is probably not enabled for the org (not a login problem), 429 or concurrency limits mean wait and retry once, 5xx means retry once then hand the scan id to the user. The sandbox hint is unchanged.
+- The CSA scan id is printed (`csa scan id:`), saved to `.snyk-evo/scan-id.txt`, included in the step 6 summary, and read from API-mode results (`test_id`) in the report footer too.
+
 ## 2.3.0 (2026-12-14)
 
 - Reports default to Markdown. New `scripts/render_markdown.py` writes `security-risks.md`, `csa-findings.md` or `csa-vs-sast.md` (`--comparison`) from the same `issues.json`, `stats.json` and `decisions.json` as the HTML renderers, so the review step and every number are unchanged. It emits no raw HTML. `verify.py` checks `.md` reports (no internal name, no placeholders, no raw HTML, one register row per risk). HTML is opt-in: `render_findings.py` and `render.py` still work, and the skill uses them only when the user asks for HTML or a page. The Markdown comparison report is a compact version of the HTML one (headline numbers, what CSA found, what only Snyk Code found, method).

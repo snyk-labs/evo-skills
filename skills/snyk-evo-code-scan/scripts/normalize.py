@@ -168,7 +168,7 @@ def load_csa(path):
         if "data" in doc and isinstance(doc["data"], list):
             return csa_from_rest(doc), "rest-api", (doc.get("meta") or {}).get("test_id")
         if "findings" in doc:
-            return csa_from_cli_json(doc), "cli-json", doc.get("scan_id")
+            return csa_from_cli_json(doc), "cli-json", doc.get("scan_id") or doc.get("test_id")
         die("unrecognised CSA JSON in %s (expected findings, data or runs)" % path)
     findings, scan_id = csa_from_console(text)
     if not findings and "No vulnerabilities found" not in text:

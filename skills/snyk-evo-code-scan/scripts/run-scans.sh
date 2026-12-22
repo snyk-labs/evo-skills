@@ -157,9 +157,30 @@ printf '%s\n' "$csa_summary"
 echo "---"
 cat "$out/status.txt"
 
+# The scan ID lets Snyk support trace a scan. It is in the CLI JSON (scan_id), the API conversion (test_id)
+# or, for a failed scan, in the console output. It is an identifier, not a credential.
+scan_id=""
+if [ -s "$out/results.json" ] && command -v python3 >/dev/null 2>&1; then
+  scan_id="$(python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); print(d.get("scan_id") or d.get("test_id") or "")' "$out/results.json" 2>/dev/null)"
+fi
+[ -n "$scan_id" ] || scan_id="$(sed -n 's/.*[Ss]can ID:[[:space:]]*\([A-Za-z0-9-]*\).*/\1/p' "$out/csa-stderr.txt" 2>/dev/null | head -n 1)"
+if [ -n "$scan_id" ]; then
+  echo "csa scan id: $scan_id"
+  echo "$scan_id" > "$out/scan-id.txt"
+fi
+
 # A scan that fails because the environment forbids a file write or a connection is not a scan problem.
 # Say so, so the agent asks the user for the permission instead of retrying or debugging the scan.
 if [ "$csa_outcome" = "failed" ]; then
+  csa_text="$(cat "$out/csa-stderr.txt" "$out/results.json" 2>/dev/null)"
+  # Name the common service-side outcomes, so a 403 is not mistaken for a login problem.
+  if printf '%s' "$csa_text" | grep -qiE '(^|[^0-9])403([^0-9]|$)|forbidden|not enabled|entitle'; then
+    echo "hint: access denied (403). The Code Scanning Agent is probably not enabled for this org, or the token cannot reach it. This is not a login problem: do not re-authenticate. Ask the user to confirm the org has CSA enabled, or to name another org (--org)." >&2
+  elif printf '%s' "$csa_text" | grep -qiE '(^|[^0-9])429([^0-9]|$)|rate.?limit|too many requests|concurren'; then
+    echo "hint: rate limited. The preview limits concurrent and daily scans per tenant. Wait a minute (see any Retry-After above) and re-run once; if it fails again, stop and tell the user." >&2
+  elif printf '%s' "$csa_text" | grep -qiE '(^|[^0-9])50[0234]([^0-9]|$)|bad gateway|service unavailable|gateway timeout|internal server error'; then
+    echo "hint: server error from Snyk (5xx). Re-run once; if it fails again, stop and give the user the scan id above (if any) for Snyk support." >&2
+  fi
   if cat "$out/csa-stderr.txt" "$out/results.json" "$out/snyk-code-console.txt" 2>/dev/null \
       | grep -qiE 'operation not permitted|permission denied|EPERM|EACCES|connection refused|no such host|proxy|tunnel|dial tcp|ENOTFOUND|ECONNREFUSED|TLS certificate|x509|OSStatus|start the proxy|missing Snyk organization UUID'; then
     echo "hint: the scan failed in a way that looks like a sandbox, proxy or file-permission restriction, not a scan error." >&2
