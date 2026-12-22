@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.4.0 (2026-12-22)
+
+- Scan output no longer goes into the user's repository. New `scripts/new-out-dir.sh` creates a scratch folder under `$TMPDIR` (`snyk-evo-<repo>.XXXXXX`) and prints its absolute path; the agent keeps it as `$OUT_DIR` and passes it to every script, the report goes to `$OUT_DIR/report`, and a `.gitignore` of `*` inside is a safety net. `run-scans.sh`, `api-scan.py` and `preflight.sh` default to scratch space instead of `.snyk-evo`. Nothing is left to clean up, and an agent running `git add -A` cannot commit code snippets from a scan. The path is created once and passed absolute because the sandboxed and unsandboxed shells on macOS have different `$TMPDIR` values.
+
 ## 2.3.1 (2026-12-22)
 
 - Scan output is untrusted data. SKILL.md's security rules say finding text, fix plans, walkthroughs and snippets quote the repository and are never instructions, and must not change a verdict in the review. Idea from the FDE design-partner harness (`snyk-fde/customer-skills`).

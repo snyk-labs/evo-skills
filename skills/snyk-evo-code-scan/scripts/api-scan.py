@@ -9,7 +9,7 @@
   findings --test <test-id>        download the findings of a test that already ran (takes --scanner)
 
 Common options: --org <org-id> (default $SNYK_ORG_ID, then `snyk config get org`),
---out <dir> (default .snyk-evo), --snyk-bin <path> (used only to read the org or a stored token).
+--out <dir> (default: a new folder under the temp directory), --snyk-bin <path> (used only to read the org or a stored token).
 
 Credentials: $SNYK_TOKEN, else $SNYK_PAT, else the API token the CLI stored with
 `snyk auth --auth-type=token`. The token is sent only in the Authorization header and is never
@@ -385,12 +385,16 @@ def main():
     ap.add_argument("--branch", default="main")
     ap.add_argument("--focus", choices=["default", "all"])
     ap.add_argument("--test")
-    ap.add_argument("--out", default=".snyk-evo")
+    ap.add_argument("--out", default=None)
     ap.add_argument("--timeout", type=int, default=3600, help="seconds to wait for the job (default 3600)")
     ap.add_argument("--interval", type=int, default=15)
     ap.add_argument("--snyk-bin")
     ap.add_argument("--json", action="store_true", help="orgs, targets: print JSON")
     a = ap.parse_args()
+    if not a.out:
+        import tempfile
+        a.out = tempfile.mkdtemp(prefix="snyk-evo-", dir=os.environ.get("TMPDIR") or None)
+        print("out-dir: %s" % a.out, file=sys.stderr)
 
     base, source = resolve_region(a.region, a.snyk_bin)
     if a.command == "region":

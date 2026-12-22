@@ -4,7 +4,7 @@
 # It answers "can this agent session run the scan at all?" in a single command, so the agent can ask
 # the user for every permission it needs once, instead of discovering them one denied command at a time.
 #
-# Usage: preflight.sh [path-to-snyk] [out-dir]     (defaults: `snyk` on PATH, .snyk-evo)
+# Usage: preflight.sh [path-to-snyk] [out-dir]     (defaults: `snyk` on PATH, the temp folder)
 #
 # Checks (each prints one line: "ok:", "blocked:" or "note:"):
 #   - the Snyk CLI exists and runs (a CLI that cannot open its cache file is reported as blocked)
@@ -26,7 +26,7 @@ set -u
 . "$(cd "$(dirname "$0")" && pwd)/snyk-env.sh"
 
 snyk="${1:-snyk}"
-out="${2:-.snyk-evo}"
+out="${2:-${TMPDIR:-/tmp}}"
 blocked=0
 install_needed=0
 cli_ok=0

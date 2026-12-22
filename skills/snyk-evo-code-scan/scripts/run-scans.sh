@@ -4,7 +4,7 @@
 # the comparison report.
 #
 # Usage: run-scans.sh <snyk-bin> [out-dir] [--no-code] [--org <id>] [--region <code>] [--api-target <id|owner/repo|url> [--branch <b>]]
-#   out-dir defaults to .snyk-evo
+#   out-dir defaults to a new scratch folder outside the repository (new-out-dir.sh); its path is printed
 #
 # Writes, in out-dir:
 #   results.json          CSA JSON ({"scan_id":..., "findings":[...]})
@@ -34,7 +34,7 @@ set -u
 snyk="${1:-}"
 [ -n "$snyk" ] || { echo "usage: run-scans.sh <snyk-bin> [out-dir] [--no-code] [--org <id>] [--region <code>] [--api-target <target> [--branch <b>]]" >&2; exit 2; }
 shift
-out=".snyk-evo"
+out=""
 case "${1:-}" in --*|'') ;; *) out="$1"; shift ;; esac
 run_code=1
 api_target=""
@@ -57,7 +57,10 @@ if [ -n "$api_target" ] && [ -z "$branch" ]; then
   echo "warning: no --branch given; testing branch 'main'. Pass --branch with the branch the user chose." >&2
 fi
 
+[ -n "$out" ] || out="$(sh "$(cd "$(dirname "$0")" && pwd)/new-out-dir.sh")"
 mkdir -p "$out"
+[ -e "$out/.gitignore" ] || printf '*\n' > "$out/.gitignore" 2>/dev/null || true
+echo "out-dir: $out" >&2
 # Stale results from an earlier run would be mistaken for this run's output.
 rm -f "$out/results.json" "$out/api-findings.json" "$out/api-code-findings.json" "$out/csa-stderr.txt" "$out/snyk-code.sarif" "$out/snyk-code-console.txt" "$out/status.txt"
 script_dir="$(cd "$(dirname "$0")" && pwd)"

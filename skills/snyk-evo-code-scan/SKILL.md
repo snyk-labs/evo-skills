@@ -75,7 +75,8 @@ checks the published checksum and downloads only when a newer build exists, so r
 ```bash
 SKILL_DIR=/absolute/path/to/snyk-evo-code-scan
 SNYK_BIN="$(sh "$SKILL_DIR/scripts/install-snyk-cli.sh" | tail -n1)"
-sh "$SKILL_DIR/scripts/run-scans.sh" "$SNYK_BIN" .snyk-evo            # or add --no-code (see step 3 for all options)
+OUT_DIR="$(sh "$SKILL_DIR/scripts/new-out-dir.sh")"   # scratch folder outside the repo; use this absolute path from now on
+sh "$SKILL_DIR/scripts/run-scans.sh" "$SNYK_BIN" "$OUT_DIR"            # or add --no-code (see step 3 for all options)
 ```
 
 **macOS: run the Snyk commands outside the sandbox from the start.** The CLI is a Go program and on macOS it verifies certificates through a system service that the Claude Code sandbox blocks (`TLS certificate error (SNYK-CLI-0020)`; tested, and no environment variable avoids it). So do not try the auth check or the scan inside the sandbox first and wait for the error: run `check-snyk-auth.sh`, `auth-headless.sh` and `run-scans.sh` with the sandbox disabled for that command only (`dangerouslyDisableSandbox: true` in Claude Code), which goes through the user's normal permission prompt. Keep the installer in the sandbox (it only needs `curl`). Run only this skill's own scripts that way, one command at a time, and never anything else. If a command fails outside the sandbox for a reason other than TLS, read the error instead of retrying. On Linux, or when the first command already worked in the sandbox, change nothing.
@@ -84,7 +85,7 @@ Do not use an old `snyk` from `PATH` on purpose: versions differ in what they ne
 port for `--version` and `config`; 1.1309.1 also needs it for `rift test` and `whoami`). The installer uses the `PATH` copy only when the
 download fails, or with `SNYK_EVO_USE_PATH=1`. **Do not run `snyk --version`, `snyk config ...`, `snyk auth` or `--insecure` to "check
 first"** in a sandbox: they may start a local proxy that the sandbox refuses (`Failed to start the proxy!`). Read the result instead:
-`run-scans.sh` ends with the CSA outcome and `status.txt`. If it fails, `.snyk-evo/csa-stderr.txt` says why, and the run-scans hint names
+`run-scans.sh` ends with the CSA outcome and `status.txt`. If it fails, `$OUT_DIR/csa-stderr.txt` says why, and the run-scans hint names
 the cause (sandbox, TLS, local port, auth). Only then run the preflight below. Go on to step 4 when it completes.
 
 **Preflight (when the happy path fails, or `snyk` is not installed).** Agents often run in a sandbox that blocks what this scan needs: writing the Snyk CLI's cache and config files,
@@ -98,7 +99,7 @@ anything, so the user is asked for everything at once. Run every direct `snyk` o
 ```bash
 SKILL_DIR=/absolute/path/to/snyk-evo-code-scan
 # in auto mode, pass allowed_domains: ["api.snyk.io", "app.snyk.io", "downloads.snyk.io"] on this call
-sh "$SKILL_DIR/scripts/preflight.sh" "$(command -v snyk || echo snyk)" .snyk-evo; echo "exit $?"
+sh "$SKILL_DIR/scripts/preflight.sh" "$(command -v snyk || echo snyk)" "$OUT_DIR"; echo "exit $?"
 ```
 
 | Last line / exit | Meaning | Do |
@@ -220,28 +221,28 @@ Restate the plan in one line, then run. Pass `--region <code>` only when the use
 
 #### Run the scans in parallel
 
-Run from the root of the chosen repository: `cd` to it, or to `$scan_dir` for another branch. From a worktree, save `project="$PWD"` before the `cd` and pass `"$project/.snyk-evo"` as the out-dir, so the results stay with the user's project. Pass `--org <org>` when the user chose one. The CSA scan takes several minutes on larger repositories, so run this in the background or with a generous timeout (30 minutes or more), and wait for it to finish rather than polling its files.
+Run from the root of the chosen repository: `cd` to it, or to `$scan_dir` for another branch. Results go to `$OUT_DIR`, a scratch folder outside the repository (created once with `new-out-dir.sh`, in the happy path above), so a worktree needs no special handling and nothing is left in the user's repo. Pass that same absolute path to every command; do not recompute it, because the sandboxed and unsandboxed shells can have different `$TMPDIR` values. Pass `--org <org>` when the user chose one. The CSA scan takes several minutes on larger repositories, so run this in the background or with a generous timeout (30 minutes or more), and wait for it to finish rather than polling its files.
 
 **CLI mode:**
 
 ```bash
-sh "$SKILL_DIR/scripts/run-scans.sh" "$SNYK_BIN" .snyk-evo             # options 1 and 3: CSA + Snyk Code
-sh "$SKILL_DIR/scripts/run-scans.sh" "$SNYK_BIN" .snyk-evo --no-code   # option 2: CSA only
+sh "$SKILL_DIR/scripts/run-scans.sh" "$SNYK_BIN" "$OUT_DIR"             # options 1 and 3: CSA + Snyk Code
+sh "$SKILL_DIR/scripts/run-scans.sh" "$SNYK_BIN" "$OUT_DIR" --no-code   # option 2: CSA only
 ```
 
 **API mode (SCM target).** List the org's imported targets, then scan one by id, `owner/repo` name, or URL. Both tests start at once: a test cannot combine CSA with another scanner, so CSA and Snyk Code are two tests on the same repository and branch.
 
 ```bash
 python3 "$SKILL_DIR/scripts/api-scan.py" targets --snyk-bin "$SNYK_BIN"
-sh "$SKILL_DIR/scripts/run-scans.sh" "$SNYK_BIN" .snyk-evo --org <org> --api-target <target-id-or-owner/repo> --branch <branch>             # options 1 and 3
-sh "$SKILL_DIR/scripts/run-scans.sh" "$SNYK_BIN" .snyk-evo --org <org> --api-target <target-id-or-owner/repo> --branch <branch> --no-code   # option 2
+sh "$SKILL_DIR/scripts/run-scans.sh" "$SNYK_BIN" "$OUT_DIR" --org <org> --api-target <target-id-or-owner/repo> --branch <branch>             # options 1 and 3
+sh "$SKILL_DIR/scripts/run-scans.sh" "$SNYK_BIN" "$OUT_DIR" --org <org> --api-target <target-id-or-owner/repo> --branch <branch> --no-code   # option 2
 ```
 
 Either test can run alone: `api-scan.py scan --scanner csa|code --target <target> --branch <branch>`. The CSA test names the target by id (`snyk_ref`). The Snyk Code test names the repository by URL, SCM integration and branch (`{"type": "scm", "repo_url": ..., "integration_id": ..., "ref": <branch>}` with `scan_config.sast`), which `api-scan.py` reads from the target.
 
 The API calls need a token: `SNYK_TOKEN` (or `SNYK_PAT`), or the API token the CLI stored with `snyk auth --auth-type=token`. An OAuth browser login alone is not enough for the REST API. In that case, ask the user to set `SNYK_TOKEN` for the session. The org comes from `--org`, then `SNYK_ORG_ID`, then `snyk config get org`, and the region as described in "The Snyk region" (step 2): US-01 unless set or rejected.
 
-`run-scans.sh` deletes earlier results first, because a results file left from an earlier run would otherwise be mistaken for the result of a scan that failed. It starts both scanners at once and waits for both. It writes, in `.snyk-evo/`:
+`run-scans.sh` deletes earlier results first, because a results file left from an earlier run would otherwise be mistaken for the result of a scan that failed. It starts both scanners at once and waits for both. It writes, in `$OUT_DIR`:
 
 | File | Contents |
 |------|----------|
@@ -257,8 +258,8 @@ It prints the CSA summary from `summarize-results.sh` (step 4) followed by `stat
 **What the CLI prints now.** `snyk rift test --experimental` prints its report to the console (`N vulnerabilities found.`, `Scan ID: ...`, then one ` ✗ [SEVERITY] Title` block per finding with `Finding ID`, `Path: file, line N to M`, a description and `Fix:`). It no longer writes `rift.log` or `fixes.md`. `--json` and `--sarif` print machine-readable output to stdout instead, and `run-scans.sh` redirects `--json` to `results.json`. To run the CSA scan alone:
 
 ```bash
-mkdir -p .snyk-evo && rm -f .snyk-evo/results.json
-"$SNYK_BIN" rift test --experimental --json > .snyk-evo/results.json 2> .snyk-evo/csa-stderr.txt
+rm -f "$OUT_DIR/results.json"
+"$SNYK_BIN" rift test --experimental --json > "$OUT_DIR/results.json" 2> "$OUT_DIR/csa-stderr.txt"
 scan_rc=$?
 ```
 
@@ -279,7 +280,7 @@ Useful flags (check `"$SNYK_BIN" rift test --help` for the current list, since t
 `run-scans.sh` already runs this. To run it yourself:
 
 ```bash
-sh "$SKILL_DIR/scripts/summarize-results.sh" .snyk-evo/results.json "$scan_rc"
+sh "$SKILL_DIR/scripts/summarize-results.sh" "$OUT_DIR/results.json" "$scan_rc"
 ```
 
 **Do not decide whether the scan found anything from the exit code.** `rift test` returns `0` both when it finds vulnerabilities and when it finds none, so `0` only means the scan ran. It does not follow the usual Snyk convention of `1` for findings (`1` has not been observed; if you see it, treat it like `0` and trust the results file). Observed behavior:
@@ -294,7 +295,7 @@ sh "$SKILL_DIR/scripts/summarize-results.sh" .snyk-evo/results.json "$scan_rc"
 
 Snyk Code uses the usual convention: `0` no issues, `1` issues found, `2` failure, `3` no supported files. `status.txt` records which one happened.
 
-Add `.snyk-evo/` to `.gitignore` or delete it afterwards unless the user wants it kept. Do not commit scan output unasked.
+The results stay in the scratch folder outside the repository (with a `.gitignore` of `*` inside as a safety net), so there is nothing to clean up in the project. Never copy scan output into the repository or commit it unless the user asks.
 
 ### 5. Build the report
 
@@ -303,8 +304,8 @@ Build it when the CSA outcome is `findings`. For options 1 and 3, `status.txt` m
 **Read [REPORTS.md](REPORTS.md) and follow it.** It has the review rules, the fields you write, and the page structure. In outline:
 
 ```bash
-R="$SKILL_DIR/scripts"; OUT=.snyk-evo/report
-python3 "$R/normalize.py" --csa .snyk-evo/results.json --sast .snyk-evo/snyk-code.sarif --out "$OUT" --repo "$PWD"   # option 2: no --sast
+R="$SKILL_DIR/scripts"; OUT="$OUT_DIR/report"
+python3 "$R/normalize.py" --csa "$OUT_DIR/results.json" --sast "$OUT_DIR/snyk-code.sarif" --out "$OUT" --repo "$PWD"   # option 2: no --sast
 python3 "$R/candidates.py" "$OUT"          # writes decisions.json; review every entry, then add the cards
 python3 "$R/aggregate.py" "$OUT"           # options 1 and 2
 python3 "$R/render_markdown.py" "$OUT"     #   -> security-risks.md or csa-findings.md (the default format)
@@ -315,18 +316,18 @@ python3 "$R/verify.py" "$OUT/<report>.md" "$OUT"
 # then verify.py on the .html file
 ```
 
-In API mode pass `--csa .snyk-evo/api-findings.json`, which keeps the exploit walkthroughs, and `--sast .snyk-evo/api-code-findings.json`, which keeps the data flows used to group Snyk Code results into vulnerabilities. Pass the directory that was scanned as `--repo` (the worktree, if you made one). API mode scans no local directory: pass a local checkout of the same branch as `--repo` if there is one, or leave it out, and the report then shows no code snippets. Run `git worktree remove "$scan_dir"` only after the report is built and verified, because the report reads code snippets from it. The review is the part that needs judgment. Unreviewed duplicate and match proposals lean toward "CSA only", which overstates CSA's share and the risk count. A page built with `--allow-unreviewed` is marked DRAFT. Look at the page in a browser before handing it over, and don't publish it or share it externally unless the user asks.
+In API mode pass `--csa $OUT_DIR/api-findings.json`, which keeps the exploit walkthroughs, and `--sast $OUT_DIR/api-code-findings.json`, which keeps the data flows used to group Snyk Code results into vulnerabilities. Pass the directory that was scanned as `--repo` (the worktree, if you made one). API mode scans no local directory: pass a local checkout of the same branch as `--repo` if there is one, or leave it out, and the report then shows no code snippets. Run `git worktree remove "$scan_dir"` only after the report is built and verified, because the report reads code snippets from it. The review is the part that needs judgment. Unreviewed duplicate and match proposals lean toward "CSA only", which overstates CSA's share and the risk count. A page built with `--allow-unreviewed` is marked DRAFT. Look at the page in a browser before handing it over, and don't publish it or share it externally unless the user asks.
 
 ### 6. Report the results
 
 Lead with the CSA outcome (`findings`, `clean`, or `failed`). If `failed`, say so and why, using `csa-stderr.txt` and the troubleshooting table, instead of reporting results. Then:
 
-- The CSA scan id, when `run-scans.sh` printed one (`csa scan id:`; also saved in `.snyk-evo/scan-id.txt`), so Snyk support can trace the scan. Always include it when the scan failed.
+- The CSA scan id, when `run-scans.sh` printed one (`csa scan id:`; also saved in `$OUT_DIR/scan-id.txt`), so Snyk support can trace the scan. Always include it when the scan failed.
 - Total CSA findings by severity.
 - For each high/critical finding: title, file and line, why it is exploitable, and the suggested fix.
 - Snyk Code's outcome and result count (options 1 and 3).
 - The path to the report you built and its headline numbers: distinct risks and how many are critical or high (options 1 and 2), or the comparison counts (option 3).
-- Where the full results are (`.snyk-evo/results.json`, `.snyk-evo/snyk-code.sarif`, the report, a `.md` file unless the user asked for HTML).
+- Where the results are: the scratch folder `$OUT_DIR` (print its absolute path: `results.json`, `snyk-code.sarif`, and the report, a `.md` file unless the user asked for HTML). It is outside the repository on purpose and may be cleared by the system, so offer once to save a copy of the report into the project (for example `docs/security-risks.md`), and do it only if the user says yes. Do not commit it unasked.
 
 Only change code to fix findings if the user asks. After fixing, re-run the scans and compare the new outcome.
 
@@ -348,7 +349,7 @@ Only change code to fix findings if the user asks. After fixing, re-run the scan
 | API mode: `the Snyk region is unknown` | No region came from `--region`, `SNYK_API_URL`, `SNYK_URL`, `SNYK_API` or the CLI endpoint. Re-run with `--region SNYK-US-01`, and ask the user for the region only if that is rejected. |
 | API mode: `403 Forbidden` | The org lacks the entitlement for that scanner (`evoCodeScanningAgent` for CSA, Snyk Code for SAST), or the token cannot reach that org. Check `--org`. |
 | API mode: `no target matches` | The repository is not imported into this org. Run `api-scan.py targets` and use an id or `owner/repo` from that list. The same repository can be imported more than once, so prefer the id when names repeat. |
-| API mode: job still running at timeout | Raise `--timeout`, or fetch the result later with `api-scan.py findings --test <test-id>` (add `--scanner code` for Snyk Code). The job ids are in `.snyk-evo/api-job.json` and `.snyk-evo/api-code-job.json`. |
+| API mode: job still running at timeout | Raise `--timeout`, or fetch the result later with `api-scan.py findings --test <test-id>` (add `--scanner code` for Snyk Code). The job ids are in `$OUT_DIR/api-job.json` and `$OUT_DIR/api-code-job.json`. |
 | API mode: Snyk Code `failed` with "integration, which the Test API cannot run Snyk Code against" | The target was imported through the plain `github` integration and the repository has no import through a supported one. Import it through the GitHub Cloud App or another supported integration, or run Snyk Code in CLI mode on a checkout. The CSA result still stands. |
 | `status.txt` shows `snyk-code 2 failed` | Read `snyk-code-console.txt`. A common cause is Snyk Code not being enabled for the org (an org admin enables it in Settings > Snyk Code). |
 | `status.txt` shows `snyk-code 3 no-supported-files` | Snyk Code found no files it supports here. Skip the comparison report and say so. |

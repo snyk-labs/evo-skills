@@ -59,7 +59,7 @@ it, so excluding `snyk *` would not help, and excluding the scripts would run th
 
 ## What the agent does
 
-1. Run `sh "$SKILL_DIR/scripts/preflight.sh" "$SNYK_BIN" .snyk-evo` once, before step 1. In auto mode, pass the Snyk hosts as the call's `allowed_domains`.
+1. Run `OUT_DIR="$(sh "$SKILL_DIR/scripts/new-out-dir.sh")"`, then `sh "$SKILL_DIR/scripts/preflight.sh" "$SNYK_BIN" "$OUT_DIR"` once, before step 1. In auto mode, pass the Snyk hosts as the call's `allowed_domains`.
 2. `ready` or `install-needed`: carry on.
 3. `blocked`: preflight lists what is missing. Missing hosts: in auto mode re-run with them in `allowed_domains`. The two macOS settings, or
    hosts outside auto mode: tell the user, in **one** message, what is needed and why, and give them the setup command. Wait. Do not
@@ -75,10 +75,10 @@ it, so excluding `snyk *` would not help, and excluding the scripts would run th
 - **No settings changes possible:** run the scan yourself and give the agent the results. In Claude Code, type `!` and the command:
 
   ```
-  ! sh <skill-dir>/scripts/run-scans.sh snyk .snyk-evo
+  ! sh <skill-dir>/scripts/run-scans.sh snyk "$(sh <skill-dir>/scripts/new-out-dir.sh)"
   ```
 
-  Then ask the agent to build the report from `.snyk-evo/` (step 5 of SKILL.md).
+  Then ask the agent to build the report from the out-dir the script printed (`out-dir:`) (step 5 of SKILL.md).
 
 Skills can pre-approve their own Bash commands with `allowed-tools` (this one does), which removes the permission prompts but does
 not change what the sandbox allows.

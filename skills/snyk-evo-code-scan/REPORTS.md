@@ -25,7 +25,7 @@ The audience includes executives, so credibility matters more than the pitch. Ne
 - **Snyk Code SARIF** (`snyk code test --sarif-file-output=...`), for reports 1 and 3. Levels map as error = High, warning = Medium, note = Low.
 - **Optional: the repository checkout** the scans ran on, used to confirm locations and to spot-check findings.
 
-If the results don't exist yet, run steps 0 to 4 of [SKILL.md](SKILL.md) first. Step 3 runs the scanners (in parallel when Snyk Code is included) and writes `.snyk-evo/results.json` and `.snyk-evo/snyk-code.sarif`.
+If the results don't exist yet, run steps 0 to 4 of [SKILL.md](SKILL.md) first. Step 3 runs the scanners (in parallel when Snyk Code is included) and writes `$OUT_DIR/results.json` and `$OUT_DIR/snyk-code.sarif`.
 
 ## Output format: Markdown by default
 
@@ -33,7 +33,7 @@ Build the report as **Markdown** unless the user asks for HTML, a web page or so
 
 ## Workflow
 
-Set `R` to `$SKILL_DIR/scripts` and `OUT` to a working folder (`.snyk-evo/report` for a scan from step 3).
+Set `R` to `$SKILL_DIR/scripts` and `OUT` to a working folder (`"$OUT_DIR/report"` for a scan from step 3, where `OUT_DIR` is the scratch folder outside the repository).
 
 ```
 - [ ] 1. Normalize the inputs
@@ -53,7 +53,7 @@ Steps 1 to 3 are the same for every report. From step 4 on, follow **Risk report
 Reports 1 and 3:
 
 ```bash
-python3 "$R/normalize.py" --csa .snyk-evo/results.json --sast .snyk-evo/snyk-code.sarif --out "$OUT" --repo "$PWD"
+python3 "$R/normalize.py" --csa "$OUT_DIR/results.json" --sast "$OUT_DIR/snyk-code.sarif" --out "$OUT" --repo "$PWD"
 ```
 
 This writes `normalized.json`. It excludes Snyk Code test code: rule IDs ending in `/test`, and paths under `test/`, `tests/`, `spec/`, `__tests__/`, `fixtures/`, `e2e/`, `cypress/` or named `*.spec.*` / `*.test.*`. It prints how many it excluded.
@@ -61,7 +61,7 @@ This writes `normalized.json`. It excludes Snyk Code test code: rule IDs ending 
 Report 2: leave out `--sast`.
 
 ```bash
-python3 "$R/normalize.py" --csa .snyk-evo/results.json --out "$OUT" --repo "$PWD"
+python3 "$R/normalize.py" --csa "$OUT_DIR/results.json" --out "$OUT" --repo "$PWD"
 ```
 
 ### Counting Snyk Code: vulnerabilities, not instances
