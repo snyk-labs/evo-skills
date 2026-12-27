@@ -39,7 +39,9 @@ In auto mode, pass the Snyk hosts as the call's `allowed_domains`: `api.snyk.io`
 | `preflight: blocked` with `needs-hosts:` only | A network allowlist | Re-run with those hosts in `allowed_domains` (auto mode). Otherwise tell the user once which hosts to allow |
 | `preflight: blocked` with `needs-writes:` | The sandbox cannot write the file that has to hold the token | See below |
 
-**When writes are blocked.** `~/.npmrc` and `~/.netrc` hold credentials, so the skill does not ask anyone to allowlist them and never edits the agent's settings. Say it once, in one message: the setup stores a token in `<file>`, which the sandbox does not allow, so you would like to run the skill's own scripts (`auth-headless.sh`, `configure.sh`) outside the sandbox, one at a time, through the normal permission prompt. Run them that way if the user approves. Running the login outside the sandbox also fixes a CLI that cannot open its local port. If they decline, do not rebuild the commands from smaller steps or look for another route. Give them the command to run themselves (`! sh "$SKILL_DIR/scripts/configure.sh" apply ...`), or the CI-style route: `SNYK_TOKEN` plus `--token-ref env` with `--scope project`, which writes only inside the project. Details: [references/PERMISSIONS.md](references/PERMISSIONS.md).
+**When writes are blocked.** `~/.npmrc` and `~/.netrc` hold credentials, so the skill never asks anyone to allowlist them and never edits the agent's settings. Do **not** ask the user in chat first, and do not show a menu: the agent's own permission prompt is the approval, and a chat question in front of it only doubles the asks. Say one line ("Storing the token in ~/.npmrc needs to run outside the sandbox, so you will get a permission prompt for it"), then run the skill's own scripts (`auth-headless.sh` when a login is needed, then `configure.sh`) with the sandbox disabled for that call, one at a time. Running the login there also fixes a CLI that cannot open its local port. Skip the login call when a token is already available: `configure.sh` is then the only call that needs it.
+
+If the user denies the prompt, do not rebuild the commands from smaller steps or look for another route. Give them the command to run themselves (`! sh "$SKILL_DIR/scripts/configure.sh" apply ...`), or the route that writes only inside the project: `SNYK_TOKEN` plus `--token-ref env`. Details: [references/PERMISSIONS.md](references/PERMISSIONS.md).
 
 ### 1. Decide the ecosystem yourself, then look
 
@@ -47,8 +49,8 @@ Do not ask which package manager. Work it out, in this order, and stop at the fi
 
 1. **The user's words.** "js", "node", "npm", "pnpm", "yarn", "typescript" mean npm. "python", "pip", "uv", "poetry" mean PyPI. "go", "golang" mean Go. ".net", "c#", "dotnet", "nuget" mean NuGet. "everything" or "all of it" mean every ecosystem found in the project.
 2. **The project files.** `configure.sh status` prints `detected ecosystems`, from `package.json`, lockfiles (`package-lock.json`, `yarn.lock`, `pnpm-lock.yaml`, `bun.lock`, `uv.lock`, `poetry.lock`), `requirements.txt`, `pyproject.toml`, `go.mod`, `*.csproj` and similar. One detected: use it. Several detected and the request was general ("set up the firewall for this project"): set up all of them, and say so in the report.
-3. **Your own judgement** when nothing is detected: the directory name, a README, the files around it, the language of recent edits. Pick the best fit and say what you picked and why.
-4. **Ask only when you really cannot tell** (an empty directory and a request with no language in it). One plain question with the four options, nothing else.
+3. **Your own judgement** when nothing is detected: the directory name, a README, the files around it, the language of recent edits. Pick the best fit and say what you picked and why. Only a clear signal for another ecosystem (a `*.py` file, a `main.go`) beats the npm default.
+4. **Default to npm and say so.** A directory with no manifest and a request that names no language (a static HTML site, an empty folder) gets npm, the most common case, and the report says "I assumed npm; tell me if you meant pip, Go or NuGet". Do not ask.
 
 A project that uses an unsupported ecosystem (Maven, Gradle, Cargo, RubyGems) gets a plain "the firewall does not cover this yet" and no menu.
 
@@ -148,7 +150,6 @@ Use a service account token stored as a CI secret named `SNYK_TOKEN`, write the 
 
 - the registry URL from Evo, only when the tenant or host cannot be found (step 3);
 - a token, only when sign-in failed (step 2);
-- the ecosystem, only when it cannot be inferred from the request, the files or the context (step 1).
 
 Never ask for the region or tenant separately: they come from the environment, the tenants API, or the pasted URL.
 

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.8.0 (2026-12-27)
+
+- Fewer asks. A first real run showed two menus before any work: which ecosystem (the directory held only a static HTML file) and whether to run outside the sandbox. Now: with no manifest and no language in the request the agent defaults to npm and says so, and it no longer asks in chat before running outside the sandbox. It states the step in one line and makes the call; the agent's own permission prompt is the approval, so the user is asked once, not twice. A login call is skipped when a token is already available, which leaves one prompt (`configure.sh`).
+- PERMISSIONS.md explains how a user who trusts the scripts can skip the prompt through their own settings, and why the skill does not do it for them.
+
 ## 0.7.0 (2026-12-27)
 
 - npm: the split is now the default and nothing is asked. The project `./.npmrc` gets `registry=` and `always-auth=true` (no secret, safe to commit); `~/.npmrc` gets the host-scoped `//<host>/.../npm_portable/:_authToken=<token>` line, which npm applies only to a `.npmrc` that names that registry, so the token stays out of the project and no other project is affected. `--scope user` remains for "every project on this machine", used only when the user says so. The exit code 5 (NEEDS scope) is gone.

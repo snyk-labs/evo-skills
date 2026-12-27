@@ -17,7 +17,7 @@ It prints `needs-hosts:` and `needs-writes:` with what is missing and ends with 
 ## What to do about each
 
 - **Hosts.** In auto mode the agent names them in the Bash call's `allowed_domains`. Otherwise allow them in the agent's network settings. Regional hosts: `api.eu.snyk.io`, `api.us.snyk.io`, `api.au.snyk.io`, `api.snykgov.io`, and their `app.` twins.
-- **Writes.** Do not allowlist `~/.npmrc` or `~/.netrc`: they are credential files. The better trade is to approve running this skill's own scripts outside the sandbox, through the normal permission prompt, for the few commands that need it. Or run it yourself in your terminal:
+- **Writes.** The agent does not ask in chat: it runs this skill's own scripts with the sandbox disabled for that call, and the agent's permission prompt is where you approve. Do not allowlist `~/.npmrc` or `~/.netrc`: they are credential files. The better trade is to approve running this skill's own scripts outside the sandbox, through the normal permission prompt, for the few commands that need it. Or run it yourself in your terminal:
 
   ```
   ! sh <skill-dir>/scripts/configure.sh apply --scope user --ecosystem npm
@@ -28,3 +28,7 @@ It prints `needs-hosts:` and `needs-writes:` with what is missing and ends with 
 - **No settings changes possible.** Set `SNYK_TOKEN` and `SNYK_TENANT_ID`, use `--scope project --token-ref env`, and put `SNYK_TOKEN` in the environment of whatever runs the install. The only file written is the project `.npmrc`, with `${SNYK_TOKEN}` as a reference and no secret.
 
 Other agents (Cursor, Codex, Gemini CLI) and CI: allow outbound HTTPS to the hosts above, give the job a writable home, and set `SNYK_TOKEN` as a secret.
+
+## To stop being prompted at all (your decision)
+
+The prompt cannot be removed from inside the skill. If you trust this skill's scripts and want no prompt, Claude Code lets you add `configure.sh` and `auth-headless.sh` to `sandbox.excludedCommands` in your own settings, which runs them unsandboxed without asking. The cost is that those scripts then run with full access to your machine, so read them first (they are plain `sh`, under `scripts/`). The skill never edits your settings to do this.
