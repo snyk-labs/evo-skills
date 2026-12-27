@@ -153,6 +153,14 @@ if [ -n "$code_rc" ]; then
   if [ "$code_outcome" = clean ] || [ "$code_outcome" = findings ]; then
     [ -s "$out/snyk-code.sarif" ] || code_outcome=failed
   fi
+  # Drop results in installed agent tooling (this skill's own scripts live in .agents/ or .claude/), without needing python3.
+  if [ "$code_outcome" = findings ]; then
+    dropped="$(sh "$script_dir/filter-sarif.sh" "$out/snyk-code.sarif" | sed -n 's/^dropped //p')"
+    if [ -n "$dropped" ]; then
+      echo "note: left out $dropped Snyk Code results in installed agent tooling (.agents, .claude, node_modules, ...); they are not project code." >&2
+      echo "$dropped" > "$out/tooling-dropped.txt"
+    fi
+  fi
   echo "snyk-code $code_rc $code_outcome" >> "$out/status.txt"
 fi
 

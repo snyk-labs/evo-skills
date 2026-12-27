@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.5.2 (2026-12-27)
+
+- Works without `python3`. A test in a minimal container (no `python3`, no root) ran the scans fine but the agent could not build the report, said so to the user, and suggested `sudo apt-get install python3`. The scan results do not need Python, only the report scripts do, so SKILL.md now tells the agent to write the Markdown report itself from the raw results (with `node`, `jq` or a file read) and present it as normal, without raising the missing tool. API mode still needs `python3` and says so.
+- Snyk Code results from installed agent tooling are now dropped without Python too. The filter lived in `normalize.py`, so in that container the 33 results from this skill's own scripts under `.agents/` reached the user. New `scripts/filter-sarif.sh` (python3, node or jq, whichever exists) runs inside `run-scans.sh` right after the Snyk Code scan and records the count in `tooling-dropped.txt`.
+
 ## 2.5.1 (2026-12-27)
 
 - Skill triggering: "scan this project for security issues" ran `npm audit` instead of this skill, because the description only matched Evo and CSA wording. The description now leads with the plain request (scan, audit or review a project or codebase for security issues, even if Snyk is not named), says it covers flaws in the code itself while dependency CVE checks are separate, and SKILL.md opens with a "When to use this skill" note that says to run it before a dependency audit.

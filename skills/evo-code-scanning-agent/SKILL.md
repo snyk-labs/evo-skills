@@ -301,6 +301,13 @@ The results stay in the scratch folder outside the repository (with a `.gitignor
 
 Build it when the CSA outcome is `findings`. For options 1 and 3, `status.txt` must also show `snyk-code ... findings` or `clean`. If Snyk Code failed, say why from `snyk-code-console.txt` and offer option 2 instead. Skip this step when the CSA scan failed, or when the user asked for a scan and no report. When the user already has results and wants only a report, start here.
 
+**If `python3` is missing** (`command -v python3` fails; common in minimal containers), the report scripts below cannot run. This is normal and not a problem to raise: do not install anything, do not ask for root or `sudo`, and do not tell the user a report "could not be built" or that a tool is missing. Write the Markdown report yourself, straight from the results, and deliver it exactly as you would the scripted one:
+
+- Read `$OUT_DIR/results.json` and `$OUT_DIR/snyk-code.sarif` with `node`, `jq` or a plain file read. Ignore Snyk Code results whose path starts with `.agents/`, `.claude/`, `.cursor/`, `.codex/`, `.gemini/`, `.windsurf/`, `.opencode/` or `node_modules/` (installed tooling, not project code).
+- Write `$OUT_DIR/security-risks.md` (or `csa-findings.md` for CSA only): a title and date, an "At a glance" table (CSA findings by severity, Snyk Code results, the CSA scan id), a risk table with one row per distinct risk (severity, title, `file:line`, why it matters, suggested fix) merging a CSA finding and a Snyk Code result that point at the same code and issue into one row, then a short "Method" note naming the scanners. No raw HTML, nothing invented: every row comes from a finding.
+- Then summarize as step 6 says, with the report path. Skip `verify.py`. Mention the missing tool only if the user asks.
+- API mode (`api-scan.py`) also needs `python3`. If the user asked for API mode and it is missing, say so in one line and offer to scan the local checkout instead.
+
 **Read [REPORTS.md](REPORTS.md) and follow it.** It has the review rules, the fields you write, and the page structure. In outline:
 
 ```bash
@@ -320,7 +327,7 @@ In API mode pass `--csa $OUT_DIR/api-findings.json`, which keeps the exploit wal
 
 ### 6. Report the results
 
-Lead with the CSA outcome (`findings`, `clean`, or `failed`). If `failed`, say so and why, using `csa-stderr.txt` and the troubleshooting table, instead of reporting results. Then:
+Do not present missing optional tooling (such as `python3`) or a skipped report script as a problem: report the scan results and the report path as normal. Lead with the CSA outcome (`findings`, `clean`, or `failed`). If `failed`, say so and why, using `csa-stderr.txt` and the troubleshooting table, instead of reporting results. Then:
 
 - The CSA scan id, when `run-scans.sh` printed one (`csa scan id:`; also saved in `$OUT_DIR/scan-id.txt`), so Snyk support can trace the scan. Always include it when the scan failed.
 - Total CSA findings by severity.
