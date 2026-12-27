@@ -8,19 +8,27 @@ An agent that opens this repository reads [AGENTS.md](AGENTS.md) first, then the
 
 | Skill | What it does |
 |-------|--------------|
-| [`evo-code-scanning-agent`](skills/evo-code-scanning-agent/SKILL.md) | Runs the Evo Code Scanning Agent (`snyk rift test --experimental`) on a local project, or on an imported SCM target through the REST Test API, optionally with Snyk Code in parallel. Installs the Snyk CLI when it is missing, authenticates with a browser login or an API token, and reports whether the scan found vulnerabilities, found none, or failed. Then builds an HTML report: a combined risk report (both scanners deduplicated into distinct risks, with a leadership summary and a technical appendix), a CSA-only risk report in the same layout, or the CSA vs SAST comparison. Scripts do the candidates and arithmetic; the agent reviews every decision. |
+| [`evo-code-scanning-agent`](skills/evo-code-scanning-agent/SKILL.md) | Runs the Evo Code Scanning Agent (`snyk rift test --experimental`) on a local project, or on an imported SCM target through the REST Test API, optionally with Snyk Code in parallel. Installs the Snyk CLI when it is missing, authenticates with a browser login or an API token, and reports whether the scan found vulnerabilities, found none, or failed. Then builds a Markdown report (HTML on request): a combined risk report (both scanners deduplicated into distinct risks, with a leadership summary and a technical appendix), a CSA-only risk report in the same layout, or the CSA vs SAST comparison. Scripts do the candidates and arithmetic; the agent reviews every decision. |
 | [`evo-explore`](skills/evo-explore/SKILL.md) | Onboarding for the Snyk Evo MCP connector. Shows what data the server exposes and what can be asked of it, using your own tenant. Read-only. |
 | [`evo-posture-report`](skills/evo-posture-report/SKILL.md) | Builds an overview of your AI security posture in Evo (inventory, issues and risk across machines, models, skills, MCP servers and policies) from the Evo MCP server. |
 
 ## What a scan needs
 
 - A Snyk account whose Organization has Evo code scanning enabled.
-- A credential. Set `SNYK_TOKEN` for the agent session, or complete the browser login the skill prints. The region comes from `SNYK_API_URL`, `SNYK_URL`, `SNYK_API` or the CLI's endpoint. When none is set the skill uses US-01, and it asks you for your region only if that endpoint rejects the credentials. A token from another region needs `SNYK_API`. The skill lists the regional endpoints.
+- A credential. Set `SNYK_TOKEN` for the agent session, or complete the browser login the skill prints. The region comes from `SNYK_API_URL`, `SNYK_URL`, `SNYK_API` or the CLI's endpoint. When none is set the skill uses US-01 and never asks for your region, unless you name another one. A token from another region needs `SNYK_API`. The skill lists the regional endpoints.
 - A Snyk CLI that provides `rift test`. The skill installs the current stable CLI when the command is missing. Snyk CLI 1.1308.4 stable includes it. `--experimental` is required.
 
 ## Installing a skill
 
-Each skill is a self-contained directory under `skills/`. Copy or symlink it into the skills directory of your agent:
+The quickest way is the [`skills`](https://github.com/vercel-labs/skills) CLI, which installs a skill into the project for whichever agent you use:
+
+```bash
+npx skills add snyk-labs/evo-skills --skill evo-code-scanning-agent
+```
+
+Swap the `--skill` value for `evo-explore` or `evo-posture-report` to install those. Run `npx skills add snyk-labs/evo-skills` with no `--skill` to pick from the list.
+
+To install by hand instead, each skill is a self-contained directory under `skills/`. Copy or symlink it into the skills directory of your agent:
 
 | Agent | Project-level | User-level |
 |-------|---------------|------------|
