@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.9.0 (2026-12-27)
+
+- npm: `always-auth=true` is no longer written by default. A real project showed `npm warn Unknown project config "always-auth"` on every npm command, because npm 10+ ignores it (it only mattered to Yarn 1 and npm 6 and older). `--always-auth` adds it on request, and a re-run removes the line an earlier version wrote. Installs through the registry worked with it present; that they work without it is expected from how `_authToken` is scoped, and unverified until a test run.
+- Sandboxed agents: once the project's `.npmrc` points at `api.snyk.io`, a later `npm install` is blocked by a sandbox that does not allow the host, with an npm `E403` that looks like a policy block. The setup report now says so, BLOCKED-INSTALLS.md has a row that tells the two apart, and PERMISSIONS.md has an "After setup" note.
+
 ## 0.8.2 (2026-12-27)
 
 - A real run failed with `allowed_domains applies only to a command that runs in the sandbox`: the agent had added the host list to a call it also ran outside the sandbox. SKILL.md now says the host list is only for sandboxed calls, never combined with an unsandboxed one (which has full network access and needs none).

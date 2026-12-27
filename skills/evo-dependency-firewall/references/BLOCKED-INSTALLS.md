@@ -15,6 +15,7 @@ The firewall removes blocked versions from the registry's metadata, so most bloc
 | NuGet `NU1102` (exact version) or `NU1603` (minimum version replaced) | Blocked by policy. |
 | Go: `403 Forbidden ... blocked by Snyk policy: version is younger than the minimum allowed age` | Cooldown. |
 | Go: `refused by the upstream module proxy` | Replace the module. Go does not fall back after a 403. |
+| npm `E403` mentioning `not in this command's allowed_domains`, or the agent printing `Blocked api.snyk.io` | **Not a policy.** The agent's sandbox blocked the registry host. Re-run that command with the host (`api.snyk.io` or your regional host) in `allowed_domains`, or allow it in your sandbox network settings. No exception or policy change is needed |
 | `401` on everything (NuGet `NU1301`) | Token wrong, expired, or the machine was removed from the fleet. Not a policy. |
 | `404` for a package that exists | A private or internal package. Use a scoped registry (npm), `extra-index-url` (pip), a private feed (NuGet) or `GOPRIVATE` (Go). |
 | `403` with `package temporarily unavailable` | Policy evaluation failed (degraded). Retry in a few minutes. |

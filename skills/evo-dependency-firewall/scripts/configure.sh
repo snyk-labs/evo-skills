@@ -16,6 +16,8 @@
 #                            GET <api>/rest/tenants returns for the token (its name is printed, so a wrong pick shows).
 #   --host <host>            Registry host. Otherwise SNYK_DF_HOST, else the API host of the region (SNYK_API_URL or
 #                            SNYK_API, default api.snyk.io), which is an ASSUMPTION that verify confirms.
+#   --always-auth            npm: also write always-auth=true. Off by default: npm 10+ warns "Unknown config always-auth" on
+#                            every command. Only Yarn 1 and npm 6 and older need it.
 #   --token-ref env          npm: write ${SNYK_TOKEN} instead of the token (CI, or a home that cannot be written).
 #   --snyk-bin <path>        Snyk CLI, used to read a token stored by `snyk auth --auth-type=token`.
 #   --allow-custom-host      Accept a registry host outside *.snyk.io / *.snykgov.io (private deployments).
@@ -32,7 +34,7 @@ here="$(cd "$(dirname "$0")" && pwd)"
 log() { printf '%s\n' "$*" >&2; }
 
 cmd="${1:-status}"; [ $# -gt 0 ] && shift
-eco="auto"; scope="project"; endpoint="${SNYK_DF_ENDPOINT:-}"; opt_tenant=""; opt_host=""; tokref=""; snyk_bin="${SNYK_BIN:-}"; custom=0; dry=0; verify=1
+eco="auto"; scope="project"; endpoint="${SNYK_DF_ENDPOINT:-}"; opt_tenant=""; opt_host=""; tokref=""; alwaysauth=0; snyk_bin="${SNYK_BIN:-}"; custom=0; dry=0; verify=1
 while [ $# -gt 0 ]; do
   case "$1" in
     --ecosystem) eco="${2:-}"; shift 2 ;;
@@ -40,6 +42,7 @@ while [ $# -gt 0 ]; do
     --endpoint) endpoint="${2:-}"; shift 2 ;;
     --tenant) opt_tenant="${2:-}"; shift 2 ;;
     --host) opt_host="${2:-}"; shift 2 ;;
+    --always-auth) alwaysauth=1; shift ;;
     --token-ref) tokref="${2:-}"; shift 2 ;;
     --snyk-bin) snyk_bin="${2:-}"; shift 2 ;;
     --allow-custom-host) custom=1; shift ;;
@@ -259,7 +262,8 @@ apply_npm() {
   if [ "$scope" = project ]; then _regf="$npmrc_proj"; _rm=644; else _regf="$npmrc_user"; _rm=600; fi
   echo "npm: registry -> $_ep"
   replace_line "$_regf" "registry=" "registry=$_ep" "$_rm" || return 1
-  replace_line "$_regf" "always-auth=" "always-auth=true" "$_rm"
+  if [ "$alwaysauth" = 1 ]; then replace_line "$_regf" "always-auth=" "always-auth=true" "$_rm"
+  else replace_line "$_regf" "always-auth=true" "-" "$_rm"; fi   # also cleans up a line an earlier version wrote
   if [ "$tokref" = env ]; then
     echo "  token: written as \${SNYK_TOKEN} in $_regf (every run needs SNYK_TOKEN set, or npm fails to read its config)"
     replace_line "$_regf" "$_auth=" "$_auth=\${SNYK_TOKEN}" "$_rm"

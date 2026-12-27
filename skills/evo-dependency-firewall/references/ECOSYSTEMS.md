@@ -17,11 +17,10 @@ Auth: npm uses `Authorization: Bearer <token>`. PyPI, Go and NuGet use HTTP Basi
 
 ```
 registry=https://<host>/hidden/tenants/<tenant-id>/registry/npm_portable/
-always-auth=true
 //<host>/hidden/tenants/<tenant-id>/registry/npm_portable/:_authToken=<token>     # always in ~/.npmrc, mode 600
 ```
 
-`always-auth=true` is written too, as in a working file from Snyk. Current npm may warn that it is deprecated; it is harmless. The npm path is `npm_portable/`, as in that file (the docs page says `npm/`). The `_authToken` host and path must match the registry URL exactly, trailing slash included, or every request is a 401.
+`always-auth=true` (shown in the Evo UI example) is not written by default: npm 10 and later warn `Unknown project config "always-auth"` on every command. Only Yarn 1 and npm 6 and older need it, so `configure.sh apply --always-auth` adds it. The npm path is `npm_portable/`, as in the Evo UI (the docs page says `npm/`). The `_authToken` host and path must match the registry URL exactly, trailing slash included, or every request is a 401.
 
 **pip**, in `pip.conf` (`~/.config/pip/pip.conf` on Linux, `~/Library/Application Support/pip/pip.conf` on macOS, or `PIP_CONFIG_FILE`):
 

@@ -29,6 +29,10 @@ It prints `needs-hosts:` and `needs-writes:` with what is missing and ends with 
 
 Other agents (Cursor, Codex, Gemini CLI) and CI: allow outbound HTTPS to the hosts above, give the job a writable home, and set `SNYK_TOKEN` as a secret.
 
+## After setup: installs in a sandboxed agent
+
+Once the project's `.npmrc` points at the registry, every `npm install` an agent runs goes to `api.snyk.io` (or your regional host). A sandbox that does not allow the host fails the first install with an npm `E403` that mentions `allowed_domains`. It looks like a policy block and is not one. In auto mode the agent can re-run it with the host named; to stop it recurring, add the host to your own sandbox network allowlist. The skill does not edit settings.
+
 ## To stop being prompted at all (your decision)
 
 The prompt cannot be removed from inside the skill. If you trust this skill's scripts and want no prompt, Claude Code lets you add `configure.sh` and `auth-headless.sh` to `sandbox.excludedCommands` in your own settings, which runs them unsandboxed without asking. The cost is that those scripts then run with full access to your machine, so read them first (they are plain `sh`, under `scripts/`). The skill never edits your settings to do this.

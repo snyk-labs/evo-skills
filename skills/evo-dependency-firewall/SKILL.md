@@ -106,7 +106,7 @@ Pass it as `--endpoint '<url>'`. One URL holds the host and tenant for every eco
 
 For npm the default is the split you want, and it needs no question:
 
-- `./.npmrc` in the project gets `registry=...` and `always-auth=true`. No secret, so it is safe to commit.
+- `./.npmrc` in the project gets `registry=...`. No secret, so it is safe to commit. (`always-auth=true` is not written: current npm warns about it on every command. Pass `--always-auth` only for Yarn 1 or npm 6 and older.)
 - `~/.npmrc` gets the token as `//<host>/hidden/tenants/<tenant>/registry/npm_portable/:_authToken=<token>`. npm applies that line only to a `.npmrc` that names that registry, so it does not change the registry for any other project and keeps the token out of the project directory.
 
 Only use `--scope user` (the registry line goes in `~/.npmrc` too, so every project on the machine uses the firewall) when the user says so ("everywhere", "my whole machine", "globally"). Mention the project default in the report. Teammates who clone the project need their own token in `~/.npmrc` (or `SNYK_TOKEN` with `--token-ref env`), otherwise installs get a 401.
@@ -136,7 +136,9 @@ NuGet is written to the user-level `~/.nuget/NuGet/NuGet.Config`, but only when 
 | `404` | Wrong endpoint path | Ask for the URL again (step 3) |
 | no response | Network, proxy or TLS | Report it; do not disable TLS verification |
 
-Finish with three lines: what was configured and where (file paths), that the token is stored only in the user file (or read from `SNYK_TOKEN`), and that new installs now appear in Evo under Application Supply Chain > Install requests. Say plainly what the firewall does not cover: installs that already sit in `node_modules`, local caches, virtual environments, and any machine or CI job that does not have this config. Lockfile installs with Yarn 1 or `uv sync --frozen` skip the registry.
+Finish with these lines: what was configured and where (file paths), that the token is stored only in the user file (or read from `SNYK_TOKEN`), and that new installs now appear in Evo under Application Supply Chain > Install requests. Say plainly what the firewall does not cover: installs that already sit in `node_modules`, local caches, virtual environments, and any machine or CI job that does not have this config. Lockfile installs with Yarn 1 or `uv sync --frozen` skip the registry.
+
+If the user works in a sandboxed agent, add one line: the project's installs now go to `api.snyk.io` (or their regional host), so a sandbox that does not allow it blocks `npm install` until the host is named in that call's `allowed_domains`. To stop that for good they can add the host to their own sandbox network settings (their decision, the skill does not edit settings).
 
 To undo it: `configure.sh remove` (npm falls back to its default registry).
 

@@ -47,7 +47,7 @@ check "dry run writes nothing" '[ ! -e .npmrc ] && [ ! -e "$HOME/.npmrc" ]'
 
 out="$(SNYK_DF_ENDPOINT=$EP SNYK_TOKEN=$TOK sh "$S" apply --scope project 2>&1)"; rc=$?
 check "project apply ok + verified" '[ $rc = 0 ] && echo "$out" | grep -q "verify npm: ok"'
-check "project .npmrc has registry and always-auth, no token" 'grep -q "^registry=$EP\$" .npmrc && grep -q "^always-auth=true\$" .npmrc && ! grep -q "$TOK" .npmrc'
+check "project .npmrc has registry, no always-auth (npm warns), no token" 'grep -q "^registry=$EP\$" .npmrc && ! grep -q "^always-auth" .npmrc && ! grep -q "$TOK" .npmrc'
 check "user ~/.npmrc has token, mode 600" 'grep -q ":_authToken=$TOK\$" "$HOME/.npmrc" && [ "$(stat -c %a "$HOME/.npmrc" 2>/dev/null || stat -f %Lp "$HOME/.npmrc")" = 600 ]'
 check "token never printed" '! echo "$out" | grep -q "$TOK"'
 SNYK_DF_ENDPOINT=$EP SNYK_TOKEN=$TOK sh "$S" apply --scope project >/dev/null 2>&1
@@ -61,7 +61,7 @@ check "status never prints the token" '! echo "$out" | grep -q "$TOK"'
 
 printf 'always-auth=false\nregistry=https://old.example/\n' > "$HOME/.npmrc"
 SNYK_DF_ENDPOINT=$EP SNYK_TOKEN=$TOK sh "$S" apply --scope user >/dev/null 2>&1
-check "user scope replaces an old registry line, keeps others, makes a backup" 'grep -q "^always-auth=true" "$HOME/.npmrc" && [ "$(grep -c "^always-auth" "$HOME/.npmrc")" = 1 ] && [ "$(grep -c "^registry=" "$HOME/.npmrc")" = 1 ] && grep -q "registry=$EP" "$HOME/.npmrc" && [ -f "$HOME/.npmrc.snyk-df-backup" ]'
+check "user scope replaces an old registry line, keeps others, makes a backup" 'grep -q "^always-auth=false" "$HOME/.npmrc" && ! grep -q "^always-auth=true" "$HOME/.npmrc" && [ "$(grep -c "^registry=" "$HOME/.npmrc")" = 1 ] && grep -q "registry=$EP" "$HOME/.npmrc" && [ -f "$HOME/.npmrc.snyk-df-backup" ]'
 
 rm -f .npmrc "$HOME/.npmrc"
 SNYK_DF_ENDPOINT=$EP SNYK_TOKEN=$TOK sh "$S" apply --scope project --token-ref env --no-verify >/dev/null 2>&1
@@ -82,6 +82,13 @@ check "remove cleans pip.conf and netrc, keeps unrelated entries" '! grep -q hid
 SNYK_DF_ENDPOINT=$EP SNYK_TOKEN=$TOK sh "$S" apply --scope user --ecosystem npm --no-verify >/dev/null 2>&1
 sh "$S" remove >/dev/null 2>&1
 check "remove cleans npm lines" '! grep -q hidden/tenants "$HOME/.npmrc"'
+
+printf 'registry=%s\nalways-auth=true\n' "$EP" > .npmrc
+SNYK_DF_ENDPOINT=$EP SNYK_TOKEN=$TOK sh "$S" apply --no-verify >/dev/null 2>&1
+check "re-running removes an always-auth=true an earlier version wrote" '! grep -q "^always-auth" .npmrc'
+SNYK_DF_ENDPOINT=$EP SNYK_TOKEN=$TOK sh "$S" apply --always-auth --no-verify >/dev/null 2>&1
+check "--always-auth writes it on request" 'grep -q "^always-auth=true$" .npmrc'
+rm -f .npmrc "$HOME/.npmrc"
 
 # --- tenant discovery (no pasted endpoint) ---
 rm -f .npmrc "$HOME/.npmrc" requirements.txt; rm -rf "$HOME/Library" "$HOME/.config/pip"; : > "$T/curl-urls"
