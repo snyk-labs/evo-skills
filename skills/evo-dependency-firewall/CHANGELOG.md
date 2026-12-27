@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.8.2 (2026-12-27)
+
+- A real run failed with `allowed_domains applies only to a command that runs in the sandbox`: the agent had added the host list to a call it also ran outside the sandbox. SKILL.md now says the host list is only for sandboxed calls, never combined with an unsandboxed one (which has full network access and needs none).
+- `status` printed an empty `detected ecosystems:` for a directory with no manifest; it now says `none`.
+
 ## 0.8.1 (2026-12-27)
 
 - Fix: `configure.sh` failed to parse under macOS's default shell (bash 3.2, which is `/bin/sh`) with `command substitution: line 165: syntax error near unexpected token 'newline'`, whenever it read the token from the Snyk CLI, which is the main path after a login. Bash 3.2 cannot parse a `case ... )` written inline inside `$( )`. The lookup is now a function (`cli_token`). A real run had to fall back to `dash`. The tests had never passed `--snyk-bin`, and `sh -n` does not parse command substitutions, so it was missed. New tests use a fake `snyk` for the CLI-token path, and the suite now runs under `sh`, `bash`, `dash` and in Alpine. No other script has the pattern.

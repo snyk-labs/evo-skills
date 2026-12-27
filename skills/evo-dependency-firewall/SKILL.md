@@ -31,7 +31,9 @@ Agents often run in a sandbox that blocks what this setup needs: the Snyk hosts,
 sh "$SKILL_DIR/scripts/preflight.sh"
 ```
 
-In auto mode, pass the Snyk hosts as the call's `allowed_domains`: `api.snyk.io`, `app.snyk.io`, plus `downloads.snyk.io` if the CLI must be installed, or the user's regional hosts (`api.eu.snyk.io` and so on, see `SNYK_API_URL`). Pass the same hosts on every later call that talks to Snyk: `auth-headless.sh`, `install-snyk-cli.sh` and `configure.sh` (the tenant lookup and verify use `api.snyk.io`).
+In auto mode, for a call that runs **inside** the sandbox, pass the Snyk hosts as the call's `allowed_domains`: `api.snyk.io`, `app.snyk.io`, plus `downloads.snyk.io` if the CLI must be installed, or the user's regional hosts (`api.eu.snyk.io` and so on, see `SNYK_API_URL`). Pass the same hosts on every later *sandboxed* call that talks to Snyk: `auth-headless.sh`, `install-snyk-cli.sh` and `configure.sh` (the tenant lookup and verify use `api.snyk.io`).
+
+**Never combine `allowed_domains` with a call that runs outside the sandbox** (`dangerouslyDisableSandbox`, or an excluded command): the harness rejects it with `allowed_domains applies only to a command that runs in the sandbox`. An unsandboxed call already has full network access, so it needs no host list. Drop the list and run the same command.
 
 | Last line | Meaning | What to do |
 |---|---|---|

@@ -140,6 +140,7 @@ done
 rm -f ./*; : > package.json; : > go.mod
 check "several ecosystems are all listed" 'sh "$S" status 2>&1 | grep -q "detected ecosystems: npm,go"'
 rm -f ./*
+check "empty dir: status says none" 'sh "$S" status 2>&1 | grep -q "detected ecosystems: none\$"'
 check "empty dir -> exit 4 NEEDS ecosystem" 'SNYK_DF_ENDPOINT=$EP SNYK_TOKEN=$TOK sh "$S" apply --scope user >/dev/null 2>&1; [ $? = 4 ]'
 cd "$T/proj" || exit 1
 # --- preflight ---

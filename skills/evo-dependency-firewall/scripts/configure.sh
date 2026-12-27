@@ -320,7 +320,7 @@ do_verify() {
 case "$cmd" in
   status)
     echo "project: $PWD"
-    echo "detected ecosystems: $(detect | sed 's/^$/none/')"
+    _d="$(detect)"; echo "detected ecosystems: ${_d:-none}"
     if resolve_token; then echo "token: available (from $TOKEN_SRC)"; else echo "token: none (set SNYK_TOKEN, or authenticate the Snyk CLI)"; fi
     if discover_endpoint; then echo "endpoint: host=$DF_HOST tenant=$DF_TENANT (from $DF_SRC)"; else echo "endpoint: unknown (needs a URL copied from Evo: Application Supply Chain > Connections)"; fi
     if command -v npm >/dev/null 2>&1; then
