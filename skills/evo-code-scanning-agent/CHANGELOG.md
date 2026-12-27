@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.5.1 (2026-12-27)
+
+- Skill triggering: "scan this project for security issues" ran `npm audit` instead of this skill, because the description only matched Evo and CSA wording. The description now leads with the plain request (scan, audit or review a project or codebase for security issues, even if Snyk is not named), says it covers flaws in the code itself while dependency CVE checks are separate, and SKILL.md opens with a "When to use this skill" note that says to run it before a dependency audit.
+
 ## 2.5.0 (2026-12-27)
 
 - Renamed the skill from `snyk-evo-code-scan` to `evo-code-scanning-agent`, after the product name (Code Scanning Agent) and in line with `evo-explore` and `evo-posture-report`. The directory, the `name` in the SKILL.md frontmatter, the install command (`npx skills add snyk-labs/evo-skills --skill evo-code-scanning-agent`), the README, AGENTS.md, tests and tooling all use the new name. Remove an old install of `snyk-evo-code-scan` so the agent does not see two copies. Earlier entries below keep the old name.

@@ -1,20 +1,20 @@
 ---
 name: evo-code-scanning-agent
 description: >-
-  Run a Snyk Evo Code Scanning Agent (CSA) scan (`snyk rift test --experimental`) on a local project from the
-  CLI, or on an SCM target imported into Snyk through the REST Test API, optionally with Snyk Code (SAST) in
-  parallel, then build a Markdown report (HTML on request). The report is one of three: a combined risk report (CSA and
-  Snyk Code deduplicated into distinct risks, with a leadership summary and a technical appendix), a CSA-only
-  risk report in the same layout, or the CSA vs SAST comparison. Also builds these reports from results that
-  already exist. Installs and authenticates the Snyk CLI when needed (browser login or API token). Use when the
-  user asks for an Evo code scan, a security risk report for leadership, to deduplicate CSA and Snyk Code
-  results, to compare CSA with Snyk Code, a CSA vs SAST report, an agentic or AI security scan of their code,
-  `snyk rift`, the Code Scanning Agent, to scan a repository imported into Snyk, or to find security
-  vulnerabilities with Snyk Evo.
+  Scan a project's source code for security vulnerabilities with Snyk's Code Scanning Agent (CSA), an AI agent
+  that finds injection, auth, access-control and business-logic flaws, optionally with Snyk Code (SAST). Use
+  for any request to scan, audit or review a project, repo or codebase for security issues or vulnerabilities,
+  or to find insecure code, even if Snyk is not named; also for an Evo code scan, `snyk rift`, or an agentic
+  or AI security scan. It covers flaws in the code itself; dependency CVE checks (npm audit, SCA) are separate
+  and can run alongside it. Installs and signs in the Snyk CLI itself, or scans a repository imported into
+  Snyk through the REST API. Builds a Markdown risk report (HTML on request): combined CSA + Snyk Code,
+  CSA-only, or a CSA vs SAST comparison; can also build it from existing results.
 allowed-tools: Bash(sh "${CLAUDE_SKILL_DIR}/scripts/*" *) Bash(python3 "${CLAUDE_SKILL_DIR}/scripts/*" *)
 ---
 
 # Snyk Evo Code Scanning Agent scan
+
+**When to use this skill.** Use it whenever the user asks to scan, audit or review the project for security issues, even in those general words ("scan this project for security issues", "is this code secure?", "find vulnerabilities"). Do not start with `npm audit` or another dependency check in its place: those find known CVEs in packages, while this finds vulnerabilities in the project's own code. Run this skill first, and add a dependency audit afterwards only if the user wants one or the report would be incomplete without it.
 
 The Snyk Evo Code Scanning Agent (CSA) runs an agentic security analysis of a codebase. It can run two ways:
 
