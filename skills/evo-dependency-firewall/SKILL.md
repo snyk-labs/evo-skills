@@ -13,7 +13,7 @@ This skill does two jobs:
 1. **Set up** a machine or project to install through the firewall, and check that it works.
 2. **Resolve blocked installs**: read the error, name the policy, say what to do.
 
-Work without asking for what you can find yourself. Ask only for the things in "Ask only for" below.
+Work without asking for what you can find yourself. Ask only for the things in "Ask only for" below. Usually that is nothing.
 
 ## When to use this skill
 
@@ -100,24 +100,23 @@ Pass it as `--endpoint '<url>'`. One URL holds the host and tenant for every eco
 
 ### 4. Apply
 
-For npm, ask the scope (one question, options in order, no recommendation):
+For npm the default is the split you want, and it needs no question:
 
-```
-Where should npm use the Snyk registry?
-a. This project: the registry line goes in ./.npmrc (no secret, safe to commit); the token goes in your ~/.npmrc.
-b. Your whole machine: both go in ~/.npmrc.
-```
+- `./.npmrc` in the project gets `registry=...` and `always-auth=true`. No secret, so it is safe to commit.
+- `~/.npmrc` gets the token as `//<host>/hidden/tenants/<tenant>/registry/npm_portable/:_authToken=<token>`. npm applies that line only to a `.npmrc` that names that registry, so it does not change the registry for any other project and keeps the token out of the project directory.
 
-pip, Go and NuGet are always user-level; do not ask. Preview first when the user wants to see it, then apply:
+Only use `--scope user` (the registry line goes in `~/.npmrc` too, so every project on the machine uses the firewall) when the user says so ("everywhere", "my whole machine", "globally"). Mention the project default in the report. Teammates who clone the project need their own token in `~/.npmrc` (or `SNYK_TOKEN` with `--token-ref env`), otherwise installs get a 401.
+
+pip, Go and NuGet are always user-level. Preview first when the user wants to see it, then apply:
 
 ```bash
-sh "$SKILL_DIR/scripts/configure.sh" apply --scope project --snyk-bin "$SNYK_BIN" --dry-run
-sh "$SKILL_DIR/scripts/configure.sh" apply --scope project --snyk-bin "$SNYK_BIN"      # add --endpoint '<url>' only if step 3 needed it
+sh "$SKILL_DIR/scripts/configure.sh" apply --snyk-bin "$SNYK_BIN" --dry-run
+sh "$SKILL_DIR/scripts/configure.sh" apply --snyk-bin "$SNYK_BIN"      # add --endpoint '<url>' only if step 3 needed it
 ```
 
 `--ecosystem npm,pypi,go` overrides the detection. The script backs up each file it changes once, as `<file>.snyk-df-backup`, and re-running it replaces its own lines instead of adding duplicates.
 
-Exit codes tell you what is missing: `4` no ecosystem found (go back to step 1, and pass `--ecosystem` with what you inferred), `5` scope, `6` endpoint, `7` token, `3` a write was refused. On `3` (a read-only home or an agent sandbox) do not look for another way in: say which file could not be written and give the user the exact command to run themselves, or use `--token-ref env` (npm only), which writes `${SNYK_TOKEN}` instead of the token so the project file needs no home access. With `--token-ref env`, npm fails to read its config whenever `SNYK_TOKEN` is unset, so use it for CI.
+Exit codes tell you what is missing: `4` no ecosystem found (go back to step 1, and pass `--ecosystem` with what you inferred), `6` endpoint, `7` token, `3` a write was refused. On `3` (a read-only home or an agent sandbox) do not look for another way in: say which file could not be written and give the user the exact command to run themselves, or use `--token-ref env` (npm only), which writes `${SNYK_TOKEN}` instead of the token so the project file needs no home access. With `--token-ref env`, npm fails to read its config whenever `SNYK_TOKEN` is unset, so use it for CI.
 
 NuGet is written to the user-level `~/.nuget/NuGet/NuGet.Config`, but only when that file does not exist or was made by this skill: an existing one is left alone and the script prints what to merge by hand. Yarn, uv and Poetry keep their own config. See [references/ECOSYSTEMS.md](references/ECOSYSTEMS.md).
 
@@ -147,7 +146,6 @@ Use a service account token stored as a CI secret named `SNYK_TOKEN`, write the 
 
 ## Ask only for
 
-- npm scope, project or user (step 4): the one question worth a menu;
 - the registry URL from Evo, only when the tenant or host cannot be found (step 3);
 - a token, only when sign-in failed (step 2);
 - the ecosystem, only when it cannot be inferred from the request, the files or the context (step 1).

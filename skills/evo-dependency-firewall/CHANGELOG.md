@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.7.0 (2026-12-27)
+
+- npm: the split is now the default and nothing is asked. The project `./.npmrc` gets `registry=` and `always-auth=true` (no secret, safe to commit); `~/.npmrc` gets the host-scoped `//<host>/.../npm_portable/:_authToken=<token>` line, which npm applies only to a `.npmrc` that names that registry, so the token stays out of the project and no other project is affected. `--scope user` remains for "every project on this machine", used only when the user says so. The exit code 5 (NEEDS scope) is gone.
+
 ## 0.6.0 (2026-12-27)
 
 - Sandbox-aware. New `scripts/preflight.sh`, run first, checks in one pass the Snyk hosts (API, app for the login link, downloads when the CLI must be installed), the files the token has to be written to (`~/.npmrc`, `~/.netrc`, the NuGet config) and, when a login may be needed, whether the CLI can open its local port. It prints `needs-hosts:` and `needs-writes:` and ends `preflight: ready` or `blocked`. A test run showed what a sandboxed agent hits: the Snyk hosts denied, then `~/.npmrc` not writable.

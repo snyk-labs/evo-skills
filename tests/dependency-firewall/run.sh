@@ -34,7 +34,9 @@ check "no endpoint -> exit 6 NEEDS endpoint" '[ $rc = 6 ] && echo "$out" | grep 
 out="$(SNYK_DF_ENDPOINT=$EP env -u SNYK_TOKEN sh "$S" apply --scope project 2>&1)"; rc=$?
 check "no token -> exit 7 NEEDS token" '[ $rc = 7 ] && echo "$out" | grep -q "NEEDS token"'
 out="$(SNYK_DF_ENDPOINT=$EP SNYK_TOKEN=$TOK sh "$S" apply 2>&1)"; rc=$?
-check "npm without scope -> exit 5 NEEDS scope" '[ $rc = 5 ] && echo "$out" | grep -q "NEEDS scope"'
+check "npm without --scope defaults to project: no question" '[ $rc = 0 ] && grep -q "^registry=" .npmrc && ! grep -q "^registry=" "$HOME/.npmrc" 2>/dev/null'
+check "default scope: token line in ~/.npmrc, none in the project" 'grep -q ":_authToken=$TOK\$" "$HOME/.npmrc" && ! grep -q "$TOK" .npmrc'
+rm -f .npmrc "$HOME/.npmrc"
 out="$(SNYK_DF_ENDPOINT=https://evil.example.com/hidden/tenants/$TENANT/registry/npm_portable/ SNYK_TOKEN=$TOK sh "$S" apply --scope user 2>&1)"; rc=$?
 check "foreign host refused, nothing written" '[ $rc = 6 ] && [ ! -e "$HOME/.npmrc" ]'
 out="$(SNYK_DF_ENDPOINT=https://u:p@registry.eu.snyk.io/hidden/tenants/$TENANT/registry/npm_portable/ SNYK_TOKEN=$TOK sh "$S" apply --scope user 2>&1)"; rc=$?

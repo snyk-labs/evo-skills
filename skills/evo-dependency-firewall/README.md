@@ -17,7 +17,7 @@ Then, in Claude Code, Cursor, Codex or another agent, say:
 
 > **Set up the Snyk Dependency Firewall for this project.**
 
-The agent detects your package manager, gets a Snyk token, and points `npm install`, `pip install` or `go get` at Snyk's registry proxy. It asks you one thing: whether npm should use a project `.npmrc` or your user-level one. It asks for the registry URL from Evo only if it cannot work out your tenant itself.
+The agent detects your package manager, gets a Snyk token, and points `npm install`, `pip install` or `go get` at Snyk's registry proxy. It asks you nothing in the usual case: the registry line goes in the project's `.npmrc` (no secret) and the token in your `~/.npmrc`, so it never lands in the repo. It asks for the registry URL from Evo only if it cannot work out your tenant itself.
 
 ## Why use it
 

@@ -4,8 +4,9 @@
 # Usage: configure.sh <status|apply|verify|remove> [options]
 #
 #   --ecosystem <list|auto>  npm, pypi, go, nuget (comma separated). Default auto: detected from the project files.
-#   --scope <project|user>   npm only. project: the registry line goes in ./.npmrc (safe to commit, holds no secret).
-#                            user: the registry line goes in ~/.npmrc. The token is always written to ~/.npmrc.
+#   --scope <project|user>   npm only. DEFAULT project: the registry line goes in ./.npmrc (safe to commit, no secret) and the
+#                            token in ~/.npmrc as a host-scoped //host/path/:_authToken line, which npm applies only to a
+#                            .npmrc that names that registry. user: the registry line goes in ~/.npmrc too (every project).
 #                            pip and Go are always user-level.
 #   --endpoint <url>         Any firewall registry URL copied from Evo (Application Supply Chain > Connections).
 #                            The host and tenant ID are read from it, so one paste covers every ecosystem.
@@ -25,13 +26,13 @@
 # and written only to files made owner-readable (mode 600).
 #
 # Exit: 0 ok, 1 failed, 3 a write was refused (read-only home or sandbox: do not retry elsewhere, tell the user),
-#       4 no ecosystem detected, 5 NEEDS scope, 6 NEEDS endpoint, 7 NEEDS token, 8 verify rejected the token or endpoint.
+#       4 no ecosystem detected, 5 unused, 6 NEEDS endpoint, 7 NEEDS token, 8 verify rejected the token or endpoint.
 set -u
 here="$(cd "$(dirname "$0")" && pwd)"
 log() { printf '%s\n' "$*" >&2; }
 
 cmd="${1:-status}"; [ $# -gt 0 ] && shift
-eco="auto"; scope=""; endpoint="${SNYK_DF_ENDPOINT:-}"; opt_tenant=""; opt_host=""; tokref=""; snyk_bin="${SNYK_BIN:-}"; custom=0; dry=0; verify=1
+eco="auto"; scope="project"; endpoint="${SNYK_DF_ENDPOINT:-}"; opt_tenant=""; opt_host=""; tokref=""; snyk_bin="${SNYK_BIN:-}"; custom=0; dry=0; verify=1
 while [ $# -gt 0 ]; do
   case "$1" in
     --ecosystem) eco="${2:-}"; shift 2 ;;
@@ -338,7 +339,7 @@ case "$cmd" in
     [ -n "$TOKEN" ] || { echo "NEEDS token: no SNYK_TOKEN, SNYK_PAT or CLI-stored API token found."; exit 7; }
     if [ "$cmd" = verify ]; then do_verify "$list"; exit $?; fi
     case " $list " in *" npm "*)
-      case "$scope" in project|user) ;; *) echo "NEEDS scope: ask whether npm should use a project-level .npmrc or the user-level ~/.npmrc."; exit 5 ;; esac ;;
+      case "$scope" in project|user) ;; *) echo "scope must be project or user"; exit 1 ;; esac ;;
     esac
     [ "$dry" = 1 ] && echo "dry run: nothing is written"
     echo "endpoint: host=$DF_HOST tenant=$DF_TENANT (from $DF_SRC); token from $TOKEN_SRC"
