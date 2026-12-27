@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.8.1 (2026-12-27)
+
+- Fix: `configure.sh` failed to parse under macOS's default shell (bash 3.2, which is `/bin/sh`) with `command substitution: line 165: syntax error near unexpected token 'newline'`, whenever it read the token from the Snyk CLI, which is the main path after a login. Bash 3.2 cannot parse a `case ... )` written inline inside `$( )`. The lookup is now a function (`cli_token`). A real run had to fall back to `dash`. The tests had never passed `--snyk-bin`, and `sh -n` does not parse command substitutions, so it was missed. New tests use a fake `snyk` for the CLI-token path, and the suite now runs under `sh`, `bash`, `dash` and in Alpine. No other script has the pattern.
+- SKILL.md says how to get the login URL: run `auth-headless.sh` as a background task and read its output file for the `login-url:` line, instead of discovering it afterwards.
+
 ## 0.8.0 (2026-12-27)
 
 - Fewer asks. A first real run showed two menus before any work: which ecosystem (the directory held only a static HTML file) and whether to run outside the sandbox. Now: with no manifest and no language in the request the agent defaults to npm and says so, and it no longer asks in chat before running outside the sandbox. It states the step in one line and makes the call; the agent's own permission prompt is the approval, so the user is asked once, not twice. A login call is skipped when a token is already available, which leaves one prompt (`configure.sh`).

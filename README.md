@@ -85,7 +85,7 @@ SNYK_TOKEN=<token> tests/isolated/run.sh   # also run a real authenticated scan
 ```bash
 sh tests/api/run.sh
 python3 tests/reports/test_grouping.py
-sh tests/dependency-firewall/run.sh   # evo-dependency-firewall: config edits, token handling, verify (offline, throwaway HOME)
+sh tests/dependency-firewall/run.sh   # evo-dependency-firewall: config edits, token handling, verify (offline, throwaway HOME). Also run it with `bash` (macOS /bin/sh is bash 3.2) and `dash`
 ```
 
 `skills/evo-code-scanning-agent/evals/juice-shop/run.sh <juice-shop-checkout>` rebuilds all three reports from saved juice-shop results and checks the headline numbers: the comparison against the reference report, and the combined and CSA-only risk counts.

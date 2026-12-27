@@ -152,5 +152,20 @@ if [ "$(id -u)" != 0 ]; then
   check "preflight blocked with needs-writes when the home is read-only" '[ $rc = 3 ] && echo "$out" | grep -q "^needs-writes: .*/ro/.npmrc" && echo "$out" | tail -1 | grep -q "preflight: blocked"'
   chmod 755 "$T/ro"
 fi
+# --- token from the Snyk CLI (the path that broke bash 3.2): a fake snyk that answers `config get api` ---
+cat > "$T/bin/snyk" <<SNYKSTUB
+#!/bin/sh
+[ "\$1 \$2 \$3" = "config get api" ] && printf '%s' "$TOK"
+SNYKSTUB
+chmod +x "$T/bin/snyk"
+out="$(env -u SNYK_TOKEN -u SNYK_PAT SNYK_DF_ENDPOINT=$EP sh "$S" status --snyk-bin "$T/bin/snyk" 2>&1 </dev/null)"
+check "token read from snyk config get api" 'echo "$out" | grep -q "token: available (from the Snyk CLI" && ! echo "$out" | grep -q "$TOK"'
+printf '#!/bin/sh\necho "ERROR: not logged in"\necho more\n' > "$T/bin/snyk-bad"; chmod +x "$T/bin/snyk-bad"
+out="$(env -u SNYK_TOKEN -u SNYK_PAT sh "$S" status --snyk-bin "$T/bin/snyk-bad" 2>&1 </dev/null)"
+check "an error block from snyk is never taken for a token" 'echo "$out" | grep -q "token: none"'
+rm -f .npmrc "$HOME/.npmrc"
+env -u SNYK_TOKEN -u SNYK_PAT SNYK_DF_ENDPOINT=$EP sh "$S" apply --snyk-bin "$T/bin/snyk" --no-verify >/dev/null 2>&1
+check "apply with a CLI-stored token writes the project and user files" 'grep -q "^registry=" .npmrc && grep -q ":_authToken=$TOK\$" "$HOME/.npmrc"'
+
 echo "-- $pass passed, $fail failed"
 [ "$fail" = 0 ]

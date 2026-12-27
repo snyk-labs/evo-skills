@@ -143,22 +143,28 @@ ep_for() { # ecosystem -> registry URL
 }
 
 # ---- token -------------------------------------------------------------------------------------------------------
+# The token stored by the Snyk CLI. Kept as a function and called as $(cli_token): bash 3.2 (the macOS /bin/sh) cannot
+# parse a `case ... )` written inline inside $( ), and it runs in a subshell so snyk-env.sh never changes this shell's HOME.
+cli_token() {
+  . "$here/snyk-env.sh"
+  # Try the CLI first, even in a redirected sandbox home: on some builds it works. A failure prints an error block
+  # (spaces or ERROR), which is never taken for a token.
+  _v="$("$snyk_bin" config get api 2>/dev/null </dev/null || true)"
+  case "$_v" in *[[:space:]]*|*ERROR*) _v="" ;; esac
+  if [ -z "$_v" ] && [ -n "${SNYK_EVO_HOME_REDIRECTED:-}" ]; then
+    # `snyk config` needs a local port, which a sandbox may refuse: read the login this skill itself stored in its scratch home.
+    _v="$(sed -n 's/.*"api" *: *"\([^"]*\)".*/\1/p' "$HOME/.config/configstore/snyk.json" 2>/dev/null | head -n1)"
+  fi
+  printf '%s' "$_v"
+}
+
 TOKEN=""; TOKEN_SRC=""
 resolve_token() {
   if [ -n "${SNYK_TOKEN:-}" ]; then TOKEN="$SNYK_TOKEN"; TOKEN_SRC="SNYK_TOKEN"
   elif [ -n "${SNYK_PAT:-}" ]; then TOKEN="$SNYK_PAT"; TOKEN_SRC="SNYK_PAT"
   elif [ -n "$snyk_bin" ] && [ -x "$snyk_bin" ]; then
     # In a subshell, so a sandbox HOME redirect (snyk-env.sh) never leaks into the config paths above.
-    TOKEN="$( . "$here/snyk-env.sh"
-      # Try the CLI first, even in a redirected sandbox home: on some builds it works. A failure prints an error block
-      # (spaces or ERROR), which is never taken for a token.
-      _v="$("$snyk_bin" config get api 2>/dev/null </dev/null || true)"
-      case "$_v" in *[[:space:]]*|*ERROR*) _v="" ;; esac
-      if [ -z "$_v" ] && [ -n "${SNYK_EVO_HOME_REDIRECTED:-}" ]; then
-        # `snyk config` needs a local port, which a sandbox may refuse: read the login this skill itself stored in its scratch home.
-        _v="$(sed -n 's/.*"api" *: *"\([^"]*\)".*/\1/p' "$HOME/.config/configstore/snyk.json" 2>/dev/null | head -n1)"
-      fi
-      printf '%s' "$_v" )"
+    TOKEN="$(cli_token)"
     [ -n "$TOKEN" ] && TOKEN_SRC="the Snyk CLI (snyk config get api)"
   fi
   case "$TOKEN" in *[[:space:]]*) TOKEN=""; TOKEN_SRC="" ;; esac
