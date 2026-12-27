@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.6.0 (2026-12-27)
+
+- Sandbox-aware. New `scripts/preflight.sh`, run first, checks in one pass the Snyk hosts (API, app for the login link, downloads when the CLI must be installed), the files the token has to be written to (`~/.npmrc`, `~/.netrc`, the NuGet config) and, when a login may be needed, whether the CLI can open its local port. It prints `needs-hosts:` and `needs-writes:` and ends `preflight: ready` or `blocked`. A test run showed what a sandboxed agent hits: the Snyk hosts denied, then `~/.npmrc` not writable.
+- SKILL.md: step 0 says to name the Snyk hosts in `allowed_domains` (auto mode) on every call that talks to Snyk, and what to do when a credential file cannot be written: ask once, run the skill's own scripts outside the sandbox through the permission prompt (which also fixes the CLI's local port), never allowlist the credential files, never edit settings, and offer the `!` command or the `--token-ref env` route if declined. A login that fails on `bind` or `proxy` is re-run outside the sandbox, not retried inside.
+- `references/PERMISSIONS.md` explains each limit and what to do about it.
+- `configure.sh` now tries `snyk config get api` first even in a redirected sandbox home, falling back to the login this skill stored in its scratch home.
+
 ## 0.5.0 (2026-12-27)
 
 - No more asking for what can be inferred. SKILL.md now has the agent decide the ecosystem from the request ("this js project" means npm), then from static signals in the directory, then from its own judgement, and ask only when it truly cannot tell. A general request in a multi-language project sets up every detected ecosystem and says so. Unsupported ecosystems (Maven, Gradle, Cargo) get a plain "not covered", not a menu.

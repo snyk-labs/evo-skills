@@ -140,5 +140,15 @@ check "several ecosystems are all listed" 'sh "$S" status 2>&1 | grep -q "detect
 rm -f ./*
 check "empty dir -> exit 4 NEEDS ecosystem" 'SNYK_DF_ENDPOINT=$EP SNYK_TOKEN=$TOK sh "$S" apply --scope user >/dev/null 2>&1; [ $? = 4 ]'
 cd "$T/proj" || exit 1
+# --- preflight ---
+P="$root/skills/evo-dependency-firewall/scripts/preflight.sh"
+out="$(SNYK_TOKEN=$TOK sh "$P" --ecosystem npm 2>&1 </dev/null)"; rc=$?
+check "preflight ready with a token, reachable host and a writable home" '[ $rc = 0 ] && echo "$out" | tail -1 | grep -q "preflight: ready"'
+if [ "$(id -u)" != 0 ]; then
+  mkdir -p "$T/ro" && chmod 555 "$T/ro"
+  out="$(HOME="$T/ro" SNYK_TOKEN=$TOK sh "$P" --ecosystem npm,pypi 2>&1 </dev/null)"; rc=$?
+  check "preflight blocked with needs-writes when the home is read-only" '[ $rc = 3 ] && echo "$out" | grep -q "^needs-writes: .*/ro/.npmrc" && echo "$out" | tail -1 | grep -q "preflight: blocked"'
+  chmod 755 "$T/ro"
+fi
 echo "-- $pass passed, $fail failed"
 [ "$fail" = 0 ]

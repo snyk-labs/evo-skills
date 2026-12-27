@@ -23,6 +23,24 @@ Use it when the user wants installs to go through Snyk, wants to block malicious
 
 ## Set up
 
+### 0. Preflight (one command, before anything else)
+
+Agents often run in a sandbox that blocks what this setup needs: the Snyk hosts, writing the token into `~/.npmrc` or `~/.netrc`, and the CLI's local login port. Find out once, instead of one denial at a time:
+
+```bash
+sh "$SKILL_DIR/scripts/preflight.sh"
+```
+
+In auto mode, pass the Snyk hosts as the call's `allowed_domains`: `api.snyk.io`, `app.snyk.io`, plus `downloads.snyk.io` if the CLI must be installed, or the user's regional hosts (`api.eu.snyk.io` and so on, see `SNYK_API_URL`). Pass the same hosts on every later call that talks to Snyk: `auth-headless.sh`, `install-snyk-cli.sh` and `configure.sh` (the tenant lookup and verify use `api.snyk.io`).
+
+| Last line | Meaning | What to do |
+|---|---|---|
+| `preflight: ready` | Hosts reachable and the config files writable | Carry on to step 1 |
+| `preflight: blocked` with `needs-hosts:` only | A network allowlist | Re-run with those hosts in `allowed_domains` (auto mode). Otherwise tell the user once which hosts to allow |
+| `preflight: blocked` with `needs-writes:` | The sandbox cannot write the file that has to hold the token | See below |
+
+**When writes are blocked.** `~/.npmrc` and `~/.netrc` hold credentials, so the skill does not ask anyone to allowlist them and never edits the agent's settings. Say it once, in one message: the setup stores a token in `<file>`, which the sandbox does not allow, so you would like to run the skill's own scripts (`auth-headless.sh`, `configure.sh`) outside the sandbox, one at a time, through the normal permission prompt. Run them that way if the user approves. Running the login outside the sandbox also fixes a CLI that cannot open its local port. If they decline, do not rebuild the commands from smaller steps or look for another route. Give them the command to run themselves (`! sh "$SKILL_DIR/scripts/configure.sh" apply ...`), or the CI-style route: `SNYK_TOKEN` plus `--token-ref env` with `--scope project`, which writes only inside the project. Details: [references/PERMISSIONS.md](references/PERMISSIONS.md).
+
 ### 1. Decide the ecosystem yourself, then look
 
 Do not ask which package manager. Work it out, in this order, and stop at the first that settles it:
@@ -60,7 +78,7 @@ The firewall accepts an API token, a personal access token (PAT) or a service ac
    sh "$SKILL_DIR/scripts/auth-headless.sh" "$SNYK_BIN" &          # run in the background; prints "login-url: <url>"
    ```
 
-   Show the user the `login-url` (a one-time login handle, not a credential) and wait for `auth: completed`. Then pass `--snyk-bin "$SNYK_BIN"` to every `configure.sh` call.
+   Show the user the `login-url` (a one-time login handle, not a credential) and wait for `auth: completed`. If it fails with `bind`, `proxy` or `no available port`, the sandbox refuses the CLI's local port: it is not a Snyk problem. Re-run the same script outside the sandbox through the permission prompt (see step 0), do not retry it inside. Then pass `--snyk-bin "$SNYK_BIN"` to every `configure.sh` call.
 4. **The user creates one.** Only as a fallback, when the sign-in could not complete (no browser reachable, timed out), or the verify step later says 401. A PAT is created only in the Snyk web UI (account settings, Personal access tokens, 90 days at most). For CI or shared use, a service account token. Ask them to set it as `SNYK_TOKEN` for the session. If they hand it to you, `export` it without echoing it.
 
 The token is never printed, never put on a command line, and never written into the project. `configure.sh` writes it only to files with mode 600. `snyk config get api` is a best-effort source: the docs do not mention it, and a plain browser (OAuth) login may not store an API token. The verify step (5) is what proves the token works.

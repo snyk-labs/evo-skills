@@ -149,12 +149,15 @@ resolve_token() {
   elif [ -n "$snyk_bin" ] && [ -x "$snyk_bin" ]; then
     # In a subshell, so a sandbox HOME redirect (snyk-env.sh) never leaks into the config paths above.
     TOKEN="$( . "$here/snyk-env.sh"
-      if [ -n "${SNYK_EVO_HOME_REDIRECTED:-}" ]; then
-        # `snyk config` needs a local port, which a sandbox refuses: read the login this skill itself stored in its scratch home.
-        sed -n 's/.*"api" *: *"\([^"]*\)".*/\1/p' "$HOME/.config/configstore/snyk.json" 2>/dev/null | head -n1
-      else
-        snyk_config_get "$snyk_bin" api
-      fi )"
+      # Try the CLI first, even in a redirected sandbox home: on some builds it works. A failure prints an error block
+      # (spaces or ERROR), which is never taken for a token.
+      _v="$("$snyk_bin" config get api 2>/dev/null </dev/null || true)"
+      case "$_v" in *[[:space:]]*|*ERROR*) _v="" ;; esac
+      if [ -z "$_v" ] && [ -n "${SNYK_EVO_HOME_REDIRECTED:-}" ]; then
+        # `snyk config` needs a local port, which a sandbox may refuse: read the login this skill itself stored in its scratch home.
+        _v="$(sed -n 's/.*"api" *: *"\([^"]*\)".*/\1/p' "$HOME/.config/configstore/snyk.json" 2>/dev/null | head -n1)"
+      fi
+      printf '%s' "$_v" )"
     [ -n "$TOKEN" ] && TOKEN_SRC="the Snyk CLI (snyk config get api)"
   fi
   case "$TOKEN" in *[[:space:]]*) TOKEN=""; TOKEN_SRC="" ;; esac
