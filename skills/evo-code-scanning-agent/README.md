@@ -17,6 +17,11 @@ Then, in Claude Code, Cursor, Codex or another agent, say:
 
 > **Scan this project for security issues.**
 
+<p align="center">
+  <img src="assets/readme-demo.svg" alt="Illustrative terminal mock-up: Claude Code runs the Code Scanning Agent skill and lists three distinct risks" width="760">
+  <br><sub>Illustrative mock-up. The findings shown are made up.</sub>
+</p>
+
 That's it. The agent runs Snyk's Code Scanning Agent (CSA) and Snyk Code on your current directory, and hands back a short Markdown report of the distinct risks, each with a suggested fix.
 
 ## Why use it

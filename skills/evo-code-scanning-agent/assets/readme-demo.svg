@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="588" viewBox="0 0 880 588" role="img" aria-label="Illustrative mock of the Code Scanning Agent skill running in Claude Code">
+<rect width="880" height="588" rx="12" fill="#14161f"/>
+<rect width="880" height="40" rx="12" fill="#1d2030"/><rect y="28" width="880" height="12" fill="#1d2030"/>
+<circle cx="26" cy="20" r="6.5" fill="#ff5f56"/><circle cx="48" cy="20" r="6.5" fill="#ffbd2e"/><circle cx="70" cy="20" r="6.5" fill="#27c93f"/>
+<text x="440" y="25" text-anchor="middle" font-family="-apple-system,Segoe UI,Helvetica,Arial,sans-serif" font-size="13" fill="#7f88a8">Claude Code</text>
+<g font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,&apos;Liberation Mono&apos;,monospace" font-size="15" xml:space="preserve">
+<text x="28.0" y="82" fill="#e8825b" textLength="9.0" lengthAdjust="spacingAndGlyphs" font-weight="700">❯</text>
+<text x="46.1" y="82" fill="#d6dbeb" textLength="334.1" lengthAdjust="spacingAndGlyphs" font-weight="700">Scan this project for security issues</text>
+<text x="28.0" y="130" fill="#e8825b" textLength="9.0" lengthAdjust="spacingAndGlyphs" font-weight="700">●</text>
+<text x="46.1" y="130" fill="#d6dbeb" textLength="81.3" lengthAdjust="spacingAndGlyphs">Using the</text>
+<text x="136.4" y="130" fill="#7aa2f7" textLength="207.7" lengthAdjust="spacingAndGlyphs">evo-code-scanning-agent</text>
+<text x="353.1" y="130" fill="#d6dbeb" textLength="397.3" lengthAdjust="spacingAndGlyphs">skill. Plan: Code Scanning Agent + Snyk Code</text>
+<text x="46.1" y="154" fill="#d6dbeb" textLength="442.5" lengthAdjust="spacingAndGlyphs">in parallel, current directory, your default org.</text>
+<text x="46.1" y="202" fill="#7f88a8" textLength="9.0" lengthAdjust="spacingAndGlyphs">⎿</text>
+<text x="73.2" y="202" fill="#7fd98a" textLength="9.0" lengthAdjust="spacingAndGlyphs" font-weight="700">✓</text>
+<text x="91.2" y="202" fill="#d6dbeb" textLength="126.4" lengthAdjust="spacingAndGlyphs">Snyk CLI ready</text>
+<text x="226.7" y="202" fill="#7f88a8" textLength="243.8" lengthAdjust="spacingAndGlyphs">(cached, checksum verified)</text>
+<text x="46.1" y="226" fill="#7f88a8" textLength="9.0" lengthAdjust="spacingAndGlyphs">⎿</text>
+<text x="73.2" y="226" fill="#7fd98a" textLength="9.0" lengthAdjust="spacingAndGlyphs" font-weight="700">✓</text>
+<text x="91.2" y="226" fill="#d6dbeb" textLength="126.4" lengthAdjust="spacingAndGlyphs">Signed in with</text>
+<text x="226.7" y="226" fill="#7aa2f7" textLength="90.3" lengthAdjust="spacingAndGlyphs">SNYK_TOKEN</text>
+<text x="46.1" y="250" fill="#7f88a8" textLength="9.0" lengthAdjust="spacingAndGlyphs">⎿</text>
+<text x="73.2" y="250" fill="#7fd98a" textLength="9.0" lengthAdjust="spacingAndGlyphs" font-weight="700">✓</text>
+<text x="91.2" y="250" fill="#d6dbeb" textLength="252.8" lengthAdjust="spacingAndGlyphs">Scanned with CSA + Snyk Code</text>
+<text x="353.1" y="250" fill="#7f88a8" textLength="72.2" lengthAdjust="spacingAndGlyphs">(2m 14s)</text>
+<text x="28.0" y="298" fill="#e8825b" textLength="9.0" lengthAdjust="spacingAndGlyphs" font-weight="700">●</text>
+<text x="46.1" y="298" fill="#d6dbeb" textLength="144.5" lengthAdjust="spacingAndGlyphs" font-weight="700">3 distinct risks</text>
+<text x="199.6" y="298" fill="#d6dbeb" textLength="279.9" lengthAdjust="spacingAndGlyphs">found, after merging duplicates</text>
+<text x="46.1" y="346" fill="#7f88a8" textLength="72.2" lengthAdjust="spacingAndGlyphs">SEVERITY</text>
+<text x="136.4" y="346" fill="#7f88a8" textLength="36.1" lengthAdjust="spacingAndGlyphs">RISK</text>
+<text x="488.5" y="346" fill="#7f88a8" textLength="72.2" lengthAdjust="spacingAndGlyphs">LOCATION</text>
+<text x="46.1" y="370" fill="#ff6b6b" textLength="36.1" lengthAdjust="spacingAndGlyphs" font-weight="700">high</text>
+<text x="136.4" y="370" fill="#d6dbeb" textLength="334.1" lengthAdjust="spacingAndGlyphs">Missing authorization on order update</text>
+<text x="488.5" y="370" fill="#7f88a8" textLength="207.7" lengthAdjust="spacingAndGlyphs">src/routes/orders.ts:42</text>
+<text x="46.1" y="394" fill="#f2c94c" textLength="54.2" lengthAdjust="spacingAndGlyphs" font-weight="700">medium</text>
+<text x="136.4" y="394" fill="#d6dbeb" textLength="234.8" lengthAdjust="spacingAndGlyphs">Predictable temp file path</text>
+<text x="488.5" y="394" fill="#7f88a8" textLength="189.6" lengthAdjust="spacingAndGlyphs">src/utils/logger.ts:9</text>
+<text x="46.1" y="418" fill="#f2c94c" textLength="54.2" lengthAdjust="spacingAndGlyphs" font-weight="700">medium</text>
+<text x="136.4" y="418" fill="#d6dbeb" textLength="198.7" lengthAdjust="spacingAndGlyphs">Container runs as root</text>
+<text x="488.5" y="418" fill="#7f88a8" textLength="108.4" lengthAdjust="spacingAndGlyphs">Dockerfile:9</text>
+<text x="46.1" y="466" fill="#d6dbeb" textLength="63.2" lengthAdjust="spacingAndGlyphs">Report:</text>
+<text x="118.3" y="466" fill="#7aa2f7" textLength="469.6" lengthAdjust="spacingAndGlyphs">/tmp/snyk-evo-my-app.x7Kp2q/report/security-risks.md</text>
+<text x="46.1" y="490" fill="#7f88a8" textLength="198.7" lengthAdjust="spacingAndGlyphs">CSA scan ID: 7c1e…9a4f</text>
+<text x="46.1" y="538" fill="#d6dbeb" textLength="442.5" lengthAdjust="spacingAndGlyphs">Want me to apply the suggested fixes and re-scan?</text>
+</g></svg>
