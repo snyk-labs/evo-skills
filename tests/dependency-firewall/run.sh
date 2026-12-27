@@ -129,5 +129,16 @@ mkdir -p "$(dirname "$NC")"; printf '<configuration><!-- mine --></configuration
 out="$(SNYK_DF_ENDPOINT=$EP SNYK_TOKEN=$TOK sh "$S" apply --ecosystem nuget --no-verify 2>&1)"
 check "an existing foreign NuGet.Config is left alone" 'grep -q "mine" "$NC" && ! grep -q "$TOK" "$NC" && echo "$out" | grep -q "left alone"'
 
+# --- static ecosystem detection ---
+D="$T/det"; mkdir -p "$D" && cd "$D" || exit 1
+for pair in "yarn.lock:npm" "uv.lock:pypi" "poetry.lock:pypi" "go.work:go" "App.csproj:nuget"; do
+  rm -f ./* 2>/dev/null; : > "${pair%%:*}"
+  check "detects ${pair#*:} from ${pair%%:*}" 'sh "$S" status 2>&1 | grep -q "detected ecosystems: ${pair#*:}\$"'
+done
+rm -f ./*; : > package.json; : > go.mod
+check "several ecosystems are all listed" 'sh "$S" status 2>&1 | grep -q "detected ecosystems: npm,go"'
+rm -f ./*
+check "empty dir -> exit 4 NEEDS ecosystem" 'SNYK_DF_ENDPOINT=$EP SNYK_TOKEN=$TOK sh "$S" apply --scope user >/dev/null 2>&1; [ $? = 4 ]'
+cd "$T/proj" || exit 1
 echo "-- $pass passed, $fail failed"
 [ "$fail" = 0 ]

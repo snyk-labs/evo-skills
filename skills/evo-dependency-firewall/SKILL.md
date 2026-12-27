@@ -23,7 +23,18 @@ Use it when the user wants installs to go through Snyk, wants to block malicious
 
 ## Set up
 
-### 1. Look first
+### 1. Decide the ecosystem yourself, then look
+
+Do not ask which package manager. Work it out, in this order, and stop at the first that settles it:
+
+1. **The user's words.** "js", "node", "npm", "pnpm", "yarn", "typescript" mean npm. "python", "pip", "uv", "poetry" mean PyPI. "go", "golang" mean Go. ".net", "c#", "dotnet", "nuget" mean NuGet. "everything" or "all of it" mean every ecosystem found in the project.
+2. **The project files.** `configure.sh status` prints `detected ecosystems`, from `package.json`, lockfiles (`package-lock.json`, `yarn.lock`, `pnpm-lock.yaml`, `bun.lock`, `uv.lock`, `poetry.lock`), `requirements.txt`, `pyproject.toml`, `go.mod`, `*.csproj` and similar. One detected: use it. Several detected and the request was general ("set up the firewall for this project"): set up all of them, and say so in the report.
+3. **Your own judgement** when nothing is detected: the directory name, a README, the files around it, the language of recent edits. Pick the best fit and say what you picked and why.
+4. **Ask only when you really cannot tell** (an empty directory and a request with no language in it). One plain question with the four options, nothing else.
+
+A project that uses an unsupported ecosystem (Maven, Gradle, Cargo, RubyGems) gets a plain "the firewall does not cover this yet" and no menu.
+
+Then look:
 
 ```bash
 sh "$SKILL_DIR/scripts/configure.sh" status
@@ -42,7 +53,7 @@ The firewall accepts an API token, a personal access token (PAT) or a service ac
    SNYK_BIN="$(command -v snyk)"
    sh "$SKILL_DIR/scripts/configure.sh" status --snyk-bin "$SNYK_BIN"
    ```
-3. **Sign the CLI in, then read the token again.** Only when step 2 found no token (or there was no CLI):
+3. **Sign the CLI in, then read the token again.** This is the default whenever steps 1 and 2 found no token. Do not ask the user how to authenticate and do not show a menu of token options: say "I'm signing the Snyk CLI in, open this link" and start it.
 
    ```bash
    SNYK_BIN="$(sh "$SKILL_DIR/scripts/install-snyk-cli.sh")"      # reuses a snyk on PATH, else a checksummed download
@@ -50,7 +61,7 @@ The firewall accepts an API token, a personal access token (PAT) or a service ac
    ```
 
    Show the user the `login-url` (a one-time login handle, not a credential) and wait for `auth: completed`. Then pass `--snyk-bin "$SNYK_BIN"` to every `configure.sh` call.
-4. **The user creates one.** If step 3 yields no token, or the verify step later says 401. A PAT is created only in the Snyk web UI (account settings, Personal access tokens, 90 days at most). For CI or shared use, a service account token. Ask them to set it as `SNYK_TOKEN` for the session. If they hand it to you, `export` it without echoing it.
+4. **The user creates one.** Only as a fallback, when the sign-in could not complete (no browser reachable, timed out), or the verify step later says 401. A PAT is created only in the Snyk web UI (account settings, Personal access tokens, 90 days at most). For CI or shared use, a service account token. Ask them to set it as `SNYK_TOKEN` for the session. If they hand it to you, `export` it without echoing it.
 
 The token is never printed, never put on a command line, and never written into the project. `configure.sh` writes it only to files with mode 600. `snyk config get api` is a best-effort source: the docs do not mention it, and a plain browser (OAuth) login may not store an API token. The verify step (5) is what proves the token works.
 
@@ -88,7 +99,7 @@ sh "$SKILL_DIR/scripts/configure.sh" apply --scope project --snyk-bin "$SNYK_BIN
 
 `--ecosystem npm,pypi,go` overrides the detection. The script backs up each file it changes once, as `<file>.snyk-df-backup`, and re-running it replaces its own lines instead of adding duplicates.
 
-Exit codes tell you what is missing: `4` no ecosystem found (ask which), `5` scope, `6` endpoint, `7` token, `3` a write was refused. On `3` (a read-only home or an agent sandbox) do not look for another way in: say which file could not be written and give the user the exact command to run themselves, or use `--token-ref env` (npm only), which writes `${SNYK_TOKEN}` instead of the token so the project file needs no home access. With `--token-ref env`, npm fails to read its config whenever `SNYK_TOKEN` is unset, so use it for CI.
+Exit codes tell you what is missing: `4` no ecosystem found (go back to step 1, and pass `--ecosystem` with what you inferred), `5` scope, `6` endpoint, `7` token, `3` a write was refused. On `3` (a read-only home or an agent sandbox) do not look for another way in: say which file could not be written and give the user the exact command to run themselves, or use `--token-ref env` (npm only), which writes `${SNYK_TOKEN}` instead of the token so the project file needs no home access. With `--token-ref env`, npm fails to read its config whenever `SNYK_TOKEN` is unset, so use it for CI.
 
 NuGet is written to the user-level `~/.nuget/NuGet/NuGet.Config`, but only when that file does not exist or was made by this skill: an existing one is left alone and the script prints what to merge by hand. Yarn, uv and Poetry keep their own config. See [references/ECOSYSTEMS.md](references/ECOSYSTEMS.md).
 
@@ -118,10 +129,10 @@ Use a service account token stored as a CI secret named `SNYK_TOKEN`, write the 
 
 ## Ask only for
 
+- npm scope, project or user (step 4): the one question worth a menu;
 - the registry URL from Evo, only when the tenant or host cannot be found (step 3);
-- npm scope, project or user (step 4);
-- a token, only when none can be found (step 2);
-- which ecosystem, only when none is detected.
+- a token, only when sign-in failed (step 2);
+- the ecosystem, only when it cannot be inferred from the request, the files or the context (step 1).
 
 Never ask for the region or tenant separately: they come from the environment, the tenants API, or the pasted URL.
 

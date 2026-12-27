@@ -230,10 +230,12 @@ apply_nuget() {
 # ---- ecosystems --------------------------------------------------------------------------------------------------
 detect() {
   _l=""
-  { [ -f package.json ] || [ -f .npmrc ] || [ -f package-lock.json ] || [ -f pnpm-lock.yaml ] || [ -f bun.lock ]; } && _l="npm"
-  { [ -f requirements.txt ] || [ -f pyproject.toml ] || [ -f setup.py ] || [ -f Pipfile ]; } && _l="${_l:+$_l,}pypi"
-  [ -f go.mod ] && _l="${_l:+$_l,}go"
-  { ls ./*.csproj ./*.sln ./*.slnx ./nuget.config ./NuGet.Config ./Directory.Packages.props >/dev/null 2>&1; } && _l="${_l:+$_l,}nuget"
+  { [ -f package.json ] || [ -f .npmrc ] || [ -f package-lock.json ] || [ -f npm-shrinkwrap.json ] || [ -f pnpm-lock.yaml ] || [ -f pnpm-workspace.yaml ] || [ -f yarn.lock ] || [ -f bun.lock ] || [ -f bun.lockb ]; } && _l="npm"
+  { [ -f requirements.txt ] || [ -f pyproject.toml ] || [ -f setup.py ] || [ -f setup.cfg ] || [ -f Pipfile ] || [ -f uv.lock ] || [ -f poetry.lock ]; } && _l="${_l:+$_l,}pypi"
+  { [ -f go.mod ] || [ -f go.work ]; } && _l="${_l:+$_l,}go"
+  for _f in ./*.csproj ./*.fsproj ./*.sln ./*.slnx ./nuget.config ./NuGet.Config ./Directory.Packages.props; do
+    [ -e "$_f" ] && { _l="${_l:+$_l,}nuget"; break; }
+  done
   printf '%s' "$_l"
 }
 

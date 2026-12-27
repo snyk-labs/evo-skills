@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.5.0 (2026-12-27)
+
+- No more asking for what can be inferred. SKILL.md now has the agent decide the ecosystem from the request ("this js project" means npm), then from static signals in the directory, then from its own judgement, and ask only when it truly cannot tell. A general request in a multi-language project sets up every detected ecosystem and says so. Unsupported ecosystems (Maven, Gradle, Cargo) get a plain "not covered", not a menu.
+- Detection reads more files: `yarn.lock`, `pnpm-workspace.yaml`, `bun.lockb`, `uv.lock`, `poetry.lock`, `setup.cfg`, `go.work`, `*.fsproj`. Fixed NuGet detection, which required every pattern to match.
+- Token: with no token found, the default is to sign the Snyk CLI in with one login link, not to offer a list of ways to authenticate. A user-created token is the fallback when sign-in cannot complete or verify says 401.
+- The one remaining question is npm scope (project or user).
+- Tests: 44 checks.
+
 ## 0.4.0 (2026-12-27)
 
 - NuGet is automated: a user-level `~/.nuget/NuGet/NuGet.Config` that keeps the source name `nuget.org`, as the Evo UI shows. Created only when no such file exists or this skill made it; an existing file is left alone with instructions. `remove` deletes only a file this skill made. Tokens with XML-unsafe characters are refused.
