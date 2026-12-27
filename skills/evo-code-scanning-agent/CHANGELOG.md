@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.5.0 (2026-12-27)
+
+- Renamed the skill from `snyk-evo-code-scan` to `evo-code-scanning-agent`, after the product name (Code Scanning Agent) and in line with `evo-explore` and `evo-posture-report`. The directory, the `name` in the SKILL.md frontmatter, the install command (`npx skills add snyk-labs/evo-skills --skill evo-code-scanning-agent`), the README, AGENTS.md, tests and tooling all use the new name. Remove an old install of `snyk-evo-code-scan` so the agent does not see two copies. Earlier entries below keep the old name.
+
 ## 2.4.0 (2026-12-22)
 
 - Scan output no longer goes into the user's repository. New `scripts/new-out-dir.sh` creates a scratch folder under `$TMPDIR` (`snyk-evo-<repo>.XXXXXX`) and prints its absolute path; the agent keeps it as `$OUT_DIR` and passes it to every script, the report goes to `$OUT_DIR/report`, and a `.gitignore` of `*` inside is a safety net. `run-scans.sh`, `api-scan.py` and `preflight.sh` default to scratch space instead of `.snyk-evo`. Nothing is left to clean up, and an agent running `git add -A` cannot commit code snippets from a scan. The path is created once and passed absolute because the sandboxed and unsandboxed shells on macOS have different `$TMPDIR` values.

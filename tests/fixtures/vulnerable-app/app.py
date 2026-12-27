@@ -1,4 +1,4 @@
-# Intentionally vulnerable test fixture for the snyk-evo-code-scan skill. Do not deploy.
+# Intentionally vulnerable test fixture for the evo-code-scanning-agent skill. Do not deploy.
 import os
 import sqlite3
 import subprocess

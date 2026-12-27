@@ -43,7 +43,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from common import rest_code_to_sarif  # noqa: E402
 
 VERSION = "2024-10-15"
-UA = "snyk-evo-code-scan-skill"
+UA = "evo-code-scanning-agent-skill"
 
 
 def die(msg, code=1):

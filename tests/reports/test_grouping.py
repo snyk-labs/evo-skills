@@ -4,7 +4,7 @@ REST-to-SARIF conversion that carries the data flows the grouping needs. Usage: 
 import os
 import sys
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "skills", "snyk-evo-code-scan", "scripts"))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "skills", "evo-code-scanning-agent", "scripts"))
 from common import group_sast, rest_code_to_sarif  # noqa: E402
 
 

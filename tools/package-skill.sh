@@ -3,10 +3,10 @@
 # no compiled Python (__pycache__/, *.pyc), no hidden or OS files. A security scan cannot read
 # binaries such as .pyc and flags them, so they must never ship.
 #
-# Usage: tools/package-skill.sh [skill-name]   (default: snyk-evo-code-scan)
+# Usage: tools/package-skill.sh [skill-name]   (default: evo-code-scanning-agent)
 set -eu
 root="$(cd "$(dirname "$0")/.." && pwd)"
-name="${1:-snyk-evo-code-scan}"
+name="${1:-evo-code-scanning-agent}"
 [ -f "$root/skills/$name/SKILL.md" ] || { echo "no skill at skills/$name" >&2; exit 2; }
 zip="$root/skills/$name.zip"
 rm -f "$zip"

@@ -1,10 +1,10 @@
 #!/usr/bin/env sh
-# Offline test of skills/snyk-evo-code-scan/scripts/api-scan.py against tests/api/mock_shim.py.
+# Offline test of skills/evo-code-scanning-agent/scripts/api-scan.py against tests/api/mock_shim.py.
 set -eu
 here="$(cd "$(dirname "$0")" && pwd)"
-skill="$here/../../skills/snyk-evo-code-scan"
+skill="$here/../../skills/evo-code-scanning-agent"
 port="${PORT:-18765}"
-work="$(mktemp -d)"
+work="$(mktemp -d "${TMPDIR:-/tmp}/snyk-evo-test.XXXXXX")"
 python3 "$here/mock_shim.py" "$port" &
 pid=$!
 trap 'kill $pid 2>/dev/null; wait $pid 2>/dev/null || true; rm -rf "$work"; exit $rc' EXIT
@@ -49,7 +49,7 @@ assert len(seen["idempotency"] or "") == 36, seen
 print("results.json and POST body ok")
 PY
 sh "$skill/scripts/summarize-results.sh" "$work/out/results.json" 0 | grep -q "scan outcome: findings" || fail "summarizer did not read API results"
-python3 "$here/../../skills/snyk-evo-code-scan/scripts/normalize.py" --csa "$work/out/api-findings.json" --sast "$here/sample.sarif" --out "$work/rep" >/dev/null || fail "report normalize could not read REST findings"
+python3 "$here/../../skills/evo-code-scanning-agent/scripts/normalize.py" --csa "$work/out/api-findings.json" --sast "$here/sample.sarif" --out "$work/rep" >/dev/null || fail "report normalize could not read REST findings"
 python3 - "$work/rep/normalized.json" <<'PY' || exit 1
 import json, sys
 n = json.load(open(sys.argv[1]))

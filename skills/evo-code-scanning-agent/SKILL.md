@@ -1,5 +1,5 @@
 ---
-name: snyk-evo-code-scan
+name: evo-code-scanning-agent
 description: >-
   Run a Snyk Evo Code Scanning Agent (CSA) scan (`snyk rift test --experimental`) on a local project from the
   CLI, or on an SCM target imported into Snyk through the REST Test API, optionally with Snyk Code (SAST) in
@@ -33,7 +33,7 @@ The CLI command is **experimental**: `--experimental` is mandatory, and flags an
 
 In output for people, call the product "Code Scanning Agent" on first mention and "CSA" after that. "Rift" is an internal name; use it only in commands.
 
-Helper scripts live in this skill's `scripts/` directory, the report templates in `assets/`, and the juice-shop eval in `evals/`. Set `SKILL_DIR` to the absolute path of the directory containing this `SKILL.md` (for example `~/.cursor/skills/snyk-evo-code-scan`) so the commands below work from the project directory.
+Helper scripts live in this skill's `scripts/` directory, the report templates in `assets/`, and the juice-shop eval in `evals/`. Set `SKILL_DIR` to the absolute path of the directory containing this `SKILL.md` (for example `~/.cursor/skills/evo-code-scanning-agent`) so the commands below work from the project directory.
 
 ## Workflow
 
@@ -73,7 +73,7 @@ checks the published checksum and downloads only when a newer build exists, so r
 `allowed_domains: ["downloads.snyk.io", "static.snyk.io", "api.snyk.io", "app.snyk.io"]` (plus the user's regional hosts) on these calls:
 
 ```bash
-SKILL_DIR=/absolute/path/to/snyk-evo-code-scan
+SKILL_DIR=/absolute/path/to/evo-code-scanning-agent
 SNYK_BIN="$(sh "$SKILL_DIR/scripts/install-snyk-cli.sh" | tail -n1)"
 OUT_DIR="$(sh "$SKILL_DIR/scripts/new-out-dir.sh")"   # scratch folder outside the repo; use this absolute path from now on
 sh "$SKILL_DIR/scripts/run-scans.sh" "$SNYK_BIN" "$OUT_DIR"            # or add --no-code (see step 3 for all options)
@@ -97,7 +97,7 @@ anything, so the user is asked for everything at once. Run every direct `snyk` o
 `sh "$SKILL_DIR/scripts/with-snyk-env.sh" <command>` so it sees the same redirected folders as the scripts:
 
 ```bash
-SKILL_DIR=/absolute/path/to/snyk-evo-code-scan
+SKILL_DIR=/absolute/path/to/evo-code-scanning-agent
 # in auto mode, pass allowed_domains: ["api.snyk.io", "app.snyk.io", "downloads.snyk.io"] on this call
 sh "$SKILL_DIR/scripts/preflight.sh" "$(command -v snyk || echo snyk)" "$OUT_DIR"; echo "exit $?"
 ```

@@ -1,16 +1,16 @@
 # Agent instructions
 
-This repository holds Agent Skills for Snyk Evo. It is not an application. The procedure for a scan lives in [`skills/snyk-evo-code-scan/SKILL.md`](skills/snyk-evo-code-scan/SKILL.md). Read that file and follow it. The notes here are the rules that change the result when they are skipped.
+This repository holds Agent Skills for Snyk Evo. It is not an application. The procedure for a scan lives in [`skills/evo-code-scanning-agent/SKILL.md`](skills/evo-code-scanning-agent/SKILL.md). Read that file and follow it. The notes here are the rules that change the result when they are skipped.
 
 ## When to scan
 
-Run this skill when the user asks for an Evo code scan, an agentic or AI security scan, `snyk rift`, the Code Scanning Agent, or for Snyk Evo to find security vulnerabilities. To build a report from results that already exist, go straight to step 5 of that skill and [`REPORTS.md`](skills/snyk-evo-code-scan/REPORTS.md).
+Run this skill when the user asks for an Evo code scan, an agentic or AI security scan, `snyk rift`, the Code Scanning Agent, or for Snyk Evo to find security vulnerabilities. To build a report from results that already exist, go straight to step 5 of that skill and [`REPORTS.md`](skills/evo-code-scanning-agent/REPORTS.md).
 
 Scan the project the user names, from its root. Before scanning, confirm the org, repository and branch with the user (step 3 of `SKILL.md`); offer the current repository and branch as options, but do not recommend or assume them. Scan another branch from a separate `git worktree`, never by checking it out in the user's tree. When the user says "this project" and the workspace is some other repository, scan that repository. Do not scan this skills repository unless the user asks. `tests/fixtures/vulnerable-app` is an intentionally vulnerable fixture for the tests. Scan it only when the user asks to exercise the skill. Do not fix it, and do not report its findings as defects in this repository.
 
 ## How to scan
 
-Set `SKILL_DIR` to the absolute path of `skills/snyk-evo-code-scan` in this checkout. Use `"$SNYK_BIN"` for every Snyk command after install. The installer puts the binary in `~/.local/bin` and does not add that directory to `PATH`.
+Set `SKILL_DIR` to the absolute path of `skills/evo-code-scanning-agent` in this checkout. Use `"$SNYK_BIN"` for every Snyk command after install. The installer puts the binary in `~/.local/bin` and does not add that directory to `PATH`.
 
 1. Install or reuse the CLI. The script prints only the binary path on stdout and logs on stderr. Do not merge the two streams.
 
@@ -50,7 +50,7 @@ Set `SKILL_DIR` to the absolute path of `skills/snyk-evo-code-scan` in this chec
    sh "$SKILL_DIR/scripts/summarize-results.sh" .snyk-evo/results.json "$scan_rc"
    ```
 
-5. Build the report with [`skills/snyk-evo-code-scan/REPORTS.md`](skills/snyk-evo-code-scan/REPORTS.md): the combined risk report (option 1), the CSA-only risk report (option 2, scan with `--no-code`), or the CSA vs SAST comparison (option 3). Unless the user's words settle them, ask before scanning, one question per message, and let each answer decide the next (step 0 of `SKILL.md`). Recommend nothing, and label options a, b, ... rather than the internal report numbers: CSA only or CSA + Snyk Code (CSA only means option 2, so do not ask for a report type), then the report (1 or 3) only for both scanners, then CLI or API. Do not pick defaults silently. Review every decision before rendering. The script's proposals lean toward "CSA only", so an unreviewed report overstates CSA's share and the risk count.
+5. Build the report with [`skills/evo-code-scanning-agent/REPORTS.md`](skills/evo-code-scanning-agent/REPORTS.md): the combined risk report (option 1), the CSA-only risk report (option 2, scan with `--no-code`), or the CSA vs SAST comparison (option 3). Unless the user's words settle them, ask before scanning, one question per message, and let each answer decide the next (step 0 of `SKILL.md`). Recommend nothing, and label options a, b, ... rather than the internal report numbers: CSA only or CSA + Snyk Code (CSA only means option 2, so do not ask for a report type), then the report (1 or 3) only for both scanners, then CLI or API. Do not pick defaults silently. Review every decision before rendering. The script's proposals lean toward "CSA only", so an unreviewed report overstates CSA's share and the risk count.
 
 ## Rules that change the result
 

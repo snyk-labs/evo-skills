@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Runs the snyk-evo-code-scan skill scripts in fresh, throwaway containers that have
+# Runs the evo-code-scanning-agent skill scripts in fresh, throwaway containers that have
 # no Snyk CLI and no Snyk credentials, as a non-root user.
 #
 # Usage:
@@ -13,7 +13,7 @@ set -euo pipefail
 
 here="$(cd "$(dirname "$0")" && pwd)"
 repo="$(cd "$here/../.." && pwd)"
-skill="$repo/skills/snyk-evo-code-scan"
+skill="$repo/skills/evo-code-scanning-agent"
 fixture="$repo/tests/fixtures/vulnerable-app"
 
 images=("$@")

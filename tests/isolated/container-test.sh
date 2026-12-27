@@ -1,6 +1,6 @@
 #!/usr/bin/env sh
 # Runs inside a fresh container as a non-root user with no Snyk CLI.
-# Exercises the snyk-evo-code-scan skill scripts the way an agent would.
+# Exercises the evo-code-scanning-agent skill scripts the way an agent would.
 #
 # Expects the skill mounted at /skill and the fixture project at /fixture.
 # If SNYK_TOKEN is set, also performs a real authenticated scan.
@@ -117,7 +117,7 @@ fi
 
 # 11. summarize-results.sh classifies results from the results file, not the exit code.
 SUM="$SKILL/scripts/summarize-results.sh"
-sdir="$(mktemp -d)"
+sdir="$(mktemp -d "${TMPDIR:-/tmp}/snyk-evo-test.XXXXXX")"
 printf '%s' '{"findings":[{"title":"SQL injection in /user","severity":"high","locations":[{"file_path":"app.py","from_line":16,"to_line":17}],"fix_plan":"x"},{"title":"OS command injection","severity":"critical","description":"mentions \"title\":\"decoy\"","locations":[{"file_path":"app.py","from_line":24,"to_line":24}],"fix_plan":"y"}]}' >"$sdir/findings.json"
 printf '%s' '{"findings":[]}' >"$sdir/clean.json"
 printf 'not json' >"$sdir/garbage.json"
@@ -174,7 +174,7 @@ if [ -n "$real_token" ]; then
     bad "real SNYK_TOKEN authenticates" "$(cat /tmp/auth-real.out)"
   fi
 
-  work="$(mktemp -d)"
+  work="$(mktemp -d "${TMPDIR:-/tmp}/snyk-evo-test.XXXXXX")"
   cp -R /fixture/. "$work/"
   cd "$work" || exit 1
   mkdir -p .snyk-evo
@@ -202,7 +202,7 @@ if [ -n "$real_token" ]; then
   find "$work" -maxdepth 2 -type f | sed 's/^/  | /'
 
   # A clean project must be reported as clean (this is where an exit-code check would go wrong).
-  clean="$(mktemp -d)"
+  clean="$(mktemp -d "${TMPDIR:-/tmp}/snyk-evo-test.XXXXXX")"
   mkdir -p "$clean/.snyk-evo"
   printf 'def add(a, b):\n    return a + b\n' >"$clean/calc.py"
   (cd "$clean" && timeout 1800 "$SNYK_BIN" rift test --experimental --json >.snyk-evo/results.json 2>.snyk-evo/console.txt)
@@ -215,7 +215,7 @@ if [ -n "$real_token" ]; then
   fi
 
   # A scan that cannot run (nothing scannable) must be reported as failed.
-  empty="$(mktemp -d)"
+  empty="$(mktemp -d "${TMPDIR:-/tmp}/snyk-evo-test.XXXXXX")"
   mkdir -p "$empty/.snyk-evo"
   (cd "$empty" && timeout 600 "$SNYK_BIN" rift test --experimental --json >.snyk-evo/results.json 2>.snyk-evo/console.txt)
   erc=$?
