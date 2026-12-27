@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.0 (2026-12-27)
+
+- Token: `snyk config get api` is tried before any login. The headless login only runs when the CLI holds no token.
+- Tenant: no longer needs a pasted URL. `configure.sh` takes the tenant ID from `--tenant`, `SNYK_TENANT_ID` or `SNYK_DF_TENANT_ID`, else from `GET <api>/rest/tenants?version=2025-11-05` (first tenant; its name is printed and a note says when there are several). An explicit tenant now beats a URL found in existing config. A pasted URL is the fallback.
+- Host: `--host`, `SNYK_DF_HOST`, else the API host of the region (`SNYK_API_URL`, `SNYK_API`, default `api.snyk.io`). This is an assumption (the docs do not name the host), flagged in the output and in the 404/no-response messages from verify.
+- Tests: 29 checks, including tenant discovery and that the token never appears in a `curl` argument.
+
 ## 0.1.0 (2026-12-27)
 
 First version.

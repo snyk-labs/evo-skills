@@ -10,10 +10,16 @@ mkdir -p "$HOME" "$T/proj" "$T/bin"
 TENANT="123e4567-e89b-12d3-a456-426614174000"
 EP="https://registry.eu.snyk.io/hidden/tenants/$TENANT/registry/npm/"
 TOK="s3cr3t-token-value"
-# stub curl: 200 when the auth on stdin carries the right token, else 401. Records nothing on argv.
+# stub curl: the auth header arrives on stdin (never argv). The tenants API lists two tenants for the right token.
+T1="aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa"; T2="bbbbbbbb-2222-4222-8222-bbbbbbbbbbbb"
 cat > "$T/bin/curl" <<STUB
 #!/bin/sh
-in="\$(cat)"; case "\$in" in *$TOK*) printf 200 ;; *) printf 401 ;; esac
+in="\$(cat)"; for a; do last="\$a"; done
+echo "\$last" >> "$T/curl-urls"
+case "\$last" in
+  */rest/tenants*) case "\$in" in *"token $TOK"*) printf '{"data":[{"id":"$T1","type":"tenant","attributes":{"name":"Acme"}},{"id":"$T2","type":"tenant","attributes":{"name":"Other"}}]}\n200' ;; *) printf '\n401' ;; esac ;;
+  *) case "\$in" in *$TOK*) printf 200 ;; *) printf 401 ;; esac ;;
+esac
 STUB
 chmod +x "$T/bin/curl"; PATH="$T/bin:$PATH"
 pass=0; fail=0
@@ -74,6 +80,27 @@ check "remove cleans pip.conf and netrc, keeps unrelated entries" '! grep -q hid
 SNYK_DF_ENDPOINT=$EP SNYK_TOKEN=$TOK sh "$S" apply --scope user --ecosystem npm --no-verify >/dev/null 2>&1
 sh "$S" remove >/dev/null 2>&1
 check "remove cleans npm lines" '! grep -q hidden/tenants "$HOME/.npmrc"'
+
+# --- tenant discovery (no pasted endpoint) ---
+rm -f .npmrc "$HOME/.npmrc" requirements.txt; rm -rf "$HOME/Library" "$HOME/.config/pip"; : > "$T/curl-urls"
+out="$(env -u SNYK_DF_ENDPOINT SNYK_TOKEN=$TOK sh "$S" apply --scope project 2>&1)"; rc=$?
+check "no endpoint: first tenant from the API, host assumed" '[ $rc = 0 ] && grep -q "^registry=https://api.snyk.io/hidden/tenants/$T1/registry/npm/\$" .npmrc && echo "$out" | grep -q "Acme" && echo "$out" | grep -q "first of 2" && echo "$out" | grep -q "assumed"'
+check "tenants API called on the API host with a version" 'grep -q "^https://api.snyk.io/rest/tenants?version=2025-11-05\$" "$T/curl-urls"'
+check "token not in any curl argument" '! grep -q "$TOK" "$T/curl-urls"'
+rm -f .npmrc "$HOME/.npmrc"
+out="$(env -u SNYK_DF_ENDPOINT SNYK_TENANT_ID=$T2 SNYK_TOKEN=$TOK sh "$S" apply --scope project 2>&1)"
+check "SNYK_TENANT_ID wins over the API" 'grep -q "tenants/$T2/" .npmrc'
+printf 'registry=%s\n' "$EP" > .npmrc
+env -u SNYK_DF_ENDPOINT SNYK_TENANT_ID=$T1 SNYK_TOKEN=$TOK sh "$S" apply --scope project >/dev/null 2>&1
+check "explicit tenant wins over existing config" 'grep -q "tenants/$T1/" .npmrc'
+rm -f .npmrc "$HOME/.npmrc"
+env -u SNYK_DF_ENDPOINT SNYK_API_URL=https://api.eu.snyk.io SNYK_TOKEN=$TOK sh "$S" apply --scope project --tenant $T2 >/dev/null 2>&1
+check "region host from SNYK_API_URL, --tenant wins" 'grep -q "^registry=https://api.eu.snyk.io/hidden/tenants/$T2/" .npmrc'
+rm -f .npmrc "$HOME/.npmrc"
+out="$(env -u SNYK_DF_ENDPOINT SNYK_TOKEN=wrong sh "$S" apply --scope project 2>&1)"; rc=$?
+check "tenants API rejects the token -> asks for the endpoint (6)" '[ $rc = 6 ] && [ ! -e .npmrc ]'
+out="$(env -u SNYK_DF_ENDPOINT SNYK_TENANT_ID=not-a-uuid SNYK_TOKEN=$TOK sh "$S" apply --scope project 2>&1)"; rc=$?
+check "bad tenant id refused" '[ $rc = 6 ]'
 
 echo "-- $pass passed, $fail failed"
 [ "$fail" = 0 ]

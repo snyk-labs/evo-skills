@@ -17,7 +17,7 @@ Then, in Claude Code, Cursor, Codex or another agent, say:
 
 > **Set up the Snyk Dependency Firewall for this project.**
 
-The agent detects your package manager, gets a Snyk token, and points `npm install`, `pip install` or `go get` at Snyk's registry proxy. It asks you two things at most: the registry URL from Evo (once), and whether npm should use a project `.npmrc` or your user-level one.
+The agent detects your package manager, gets a Snyk token, and points `npm install`, `pip install` or `go get` at Snyk's registry proxy. It asks you one thing: whether npm should use a project `.npmrc` or your user-level one. It asks for the registry URL from Evo only if it cannot work out your tenant itself.
 
 ## Why use it
 
@@ -26,8 +26,8 @@ Malicious and compromised packages are published every week, and a newly publish
 | What you want | What the skill does |
 |---|---|
 | **No hand-editing config** | Writes `.npmrc` (project or user), `pip.conf` and `GOPROXY` for you, keeps one backup of each file it touches, and replaces its own lines on a re-run instead of duplicating them. |
-| **No token handling** | Uses `SNYK_TOKEN` if set, otherwise signs in the Snyk CLI with one login link and reads the token it stores. The token goes only into a mode-600 file in your home, never into the project, a command line or the chat. |
-| **One paste** | The registry URL holds your tenant and region. Paste any one URL from Evo and the skill builds the rest. |
+| **No token handling** | Uses `SNYK_TOKEN` if set, then a token the Snyk CLI already stores, and only then signs the CLI in with one login link. The token goes only into a mode-600 file in your home, never into the project, a command line or the chat. |
+| **No tenant lookup** | Finds your tenant ID from `SNYK_TENANT_ID`, or from the Snyk tenants API with your token. If that fails, paste any one registry URL from Evo and the skill builds the rest. |
 | **A checked result** | Sends a request through the registry with your token and reports `ok`, `401`, `403`, `404` or no response, each with what to do. |
 | **Blocked installs explained** | Paste the error. The skill names the policy (cooldown, known malware, known vulnerabilities, unmaintained) and the one next step, and never suggests going around the firewall. |
 | **Easy to undo** | `remove` takes its lines back out. |
@@ -43,8 +43,8 @@ No Python is required. The scripts are plain `sh`.
 ## How it works
 
 1. **Look.** `configure.sh status` shows what is detected, which endpoint and token are available, and what already routes through the firewall.
-2. **Token.** From the environment, or from the Snyk CLI after a one-time login.
-3. **Endpoint.** One URL pasted from Evo. Only `snyk.io` and `snykgov.io` hosts are accepted, because the token is sent there.
+2. **Token.** From the environment, then `snyk config get api`, then a one-time CLI login.
+3. **Tenant.** From `SNYK_TENANT_ID`, or the first tenant the API returns (its name is shown). The host is assumed to be your region's API host, and verify checks it. Otherwise, one URL pasted from Evo. Only `snyk.io` and `snykgov.io` hosts are accepted, because the token is sent there.
 4. **Apply.** Writes the config, with a `--dry-run` to preview it.
 5. **Verify.** One request through the registry, and a plain-language result.
 

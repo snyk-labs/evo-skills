@@ -11,6 +11,10 @@
 #                            The host and tenant ID are read from it, so one paste covers every ecosystem.
 #                            Also read from SNYK_DF_ENDPOINT, or SNYK_DF_HOST + SNYK_DF_TENANT_ID, or from a firewall URL
 #                            already present in ./.npmrc, ~/.npmrc or pip.conf.
+#   --tenant <id>            Tenant ID. Otherwise SNYK_TENANT_ID, SNYK_DF_TENANT_ID, or the first tenant that
+#                            GET <api>/rest/tenants returns for the token (its name is printed, so a wrong pick shows).
+#   --host <host>            Registry host. Otherwise SNYK_DF_HOST, else the API host of the region (SNYK_API_URL or
+#                            SNYK_API, default api.snyk.io), which is an ASSUMPTION that verify confirms.
 #   --token-ref env          npm: write ${SNYK_TOKEN} instead of the token (CI, or a home that cannot be written).
 #   --snyk-bin <path>        Snyk CLI, used to read a token stored by `snyk auth --auth-type=token`.
 #   --allow-custom-host      Accept a registry host outside *.snyk.io / *.snykgov.io (private deployments).
@@ -27,12 +31,14 @@ here="$(cd "$(dirname "$0")" && pwd)"
 log() { printf '%s\n' "$*" >&2; }
 
 cmd="${1:-status}"; [ $# -gt 0 ] && shift
-eco="auto"; scope=""; endpoint="${SNYK_DF_ENDPOINT:-}"; tokref=""; snyk_bin="${SNYK_BIN:-}"; custom=0; dry=0; verify=1
+eco="auto"; scope=""; endpoint="${SNYK_DF_ENDPOINT:-}"; opt_tenant=""; opt_host=""; tokref=""; snyk_bin="${SNYK_BIN:-}"; custom=0; dry=0; verify=1
 while [ $# -gt 0 ]; do
   case "$1" in
     --ecosystem) eco="${2:-}"; shift 2 ;;
     --scope) scope="${2:-}"; shift 2 ;;
     --endpoint) endpoint="${2:-}"; shift 2 ;;
+    --tenant) opt_tenant="${2:-}"; shift 2 ;;
+    --host) opt_host="${2:-}"; shift 2 ;;
     --token-ref) tokref="${2:-}"; shift 2 ;;
     --snyk-bin) snyk_bin="${2:-}"; shift 2 ;;
     --allow-custom-host) custom=1; shift ;;
@@ -63,18 +69,57 @@ parse_endpoint() { # url -> DF_HOST DF_TENANT
   DF_HOST="$_h"; DF_TENANT="$_t"
 }
 
+api_base() { # the REST API base for the user's region
+  _b="${SNYK_API_URL:-${SNYK_URL:-${SNYK_API:-https://api.snyk.io}}}"
+  printf '%s' "$_b" | sed -E -e 's#/+$##' -e 's#/(rest|v1|api)/*$##' -e 's#://app\.#://api.#'
+}
+
+# GET /rest/tenants with the token: sets DF_TENANT to the first tenant. Needs TOKEN.
+DF_TENANT_NAME=""; DF_TENANT_COUNT=0; DF_HOST_ASSUMED=0
+lookup_tenant() {
+  [ -n "$TOKEN" ] && command -v curl >/dev/null 2>&1 || return 1
+  _api="$(api_base)"
+  case "$_api" in https://*.snyk.io|https://*.snykgov.io) ;; *) [ "$custom" = 1 ] || return 1 ;; esac
+  for _sch in token Bearer; do
+    _o="$(printf 'header = "Authorization: %s %s"\n' "$_sch" "$TOKEN" | curl -sS --max-time 20 -K - -w '\n%{http_code}' "$_api/rest/tenants?version=2025-11-05" 2>/dev/null)" || continue
+    [ "$(printf '%s\n' "$_o" | tail -n1)" = 200 ] || continue
+    _body="$(printf '%s\n' "$_o" | sed '$d')"
+    _id="$(printf '%s' "$_body" | grep -o '"id" *: *"[0-9a-fA-F-]\{36\}"' | head -n1 | sed 's/.*"\([0-9a-fA-F-]\{36\}\)"/\1/')"
+    [ -n "$_id" ] || return 1
+    DF_TENANT="$_id"
+    DF_TENANT_NAME="$(printf '%s' "$_body" | grep -o '"name" *: *"[^"]*"' | head -n1 | sed 's/.*: *"\(.*\)"/\1/')"
+    DF_TENANT_COUNT="$(printf '%s' "$_body" | grep -o '"type" *: *"tenant"' | wc -l | tr -d ' ')"
+    return 0
+  done
+  return 1
+}
+
 discover_endpoint() {
   if [ -n "$endpoint" ]; then
     parse_endpoint "$endpoint" || { log "That is not a Dependency Firewall URL. Expected https://<host>/hidden/tenants/<tenant-id>/registry/..."; return 2; }
     DF_SRC="--endpoint"; return 0
   fi
-  if [ -n "$DF_HOST" ] && [ -n "$DF_TENANT" ]; then DF_SRC="SNYK_DF_HOST/SNYK_DF_TENANT_ID"; return 0; fi
+  # An explicit tenant (flag or environment) wins over whatever an existing config already points at.
   for _f in "$npmrc_proj" "$npmrc_user" "$pipconf"; do
+    [ -z "${opt_tenant:-${SNYK_TENANT_ID:-$DF_TENANT}}" ] || break
     [ -r "$_f" ] || continue
     _u="$(grep -Eo "https://[A-Za-z0-9.:-]+/hidden/tenants/[0-9a-fA-F-]{36}[^ \"']*" "$_f" 2>/dev/null | head -n1)"
     if [ -n "$_u" ] && parse_endpoint "$_u"; then DF_SRC="existing config ($_f)"; return 0; fi
   done
-  return 1
+  # Tenant: --tenant, SNYK_TENANT_ID / SNYK_DF_TENANT_ID, then the tenants API.
+  DF_TENANT="${opt_tenant:-${SNYK_TENANT_ID:-$DF_TENANT}}"; _tsrc="environment"
+  [ -n "$opt_tenant" ] && _tsrc="--tenant"
+  if [ -z "$DF_TENANT" ]; then
+    lookup_tenant || return 1
+    _tsrc="the tenants API: $DF_TENANT_NAME"
+    [ "${DF_TENANT_COUNT:-0}" -gt 1 ] && _tsrc="$_tsrc, the first of $DF_TENANT_COUNT tenants (use --tenant <id> for another)"
+  fi
+  printf '%s' "$DF_TENANT" | grep -Eq '^[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}$' || { log "That tenant ID is not a UUID."; return 2; }
+  # Host: --host, SNYK_DF_HOST, else the API host (assumed; verify confirms).
+  DF_HOST="${opt_host:-$DF_HOST}"
+  if [ -z "$DF_HOST" ]; then DF_HOST="$(api_base | sed 's#^https://##')"; DF_HOST_ASSUMED=1; fi
+  DF_SRC="tenant from $_tsrc; host $DF_HOST$([ "$DF_HOST_ASSUMED" = 1 ] && printf ' (assumed: the API host)')"
+  return 0
 }
 
 check_host() {
@@ -221,8 +266,8 @@ explain() { # code
     200) echo "ok: the registry accepted the token" ;;
     401) echo "rejected (401): the token is invalid, expired, or not valid for this tenant" ;;
     403) echo "403: a policy blocked this probe package, or the token lacks registry access (needs tenant.supplychain.registry.read)" ;;
-    404) echo "404: the endpoint path is wrong, check the URL copied from Evo" ;;
-    000) echo "no response: network, proxy or TLS problem reaching $DF_HOST" ;;
+    404) echo "404: the endpoint path is wrong, check the URL copied from Evo$([ "$DF_HOST_ASSUMED" = 1 ] && printf ' (the host %s was assumed, not read from Evo: ask for the URL)' "$DF_HOST")" ;;
+    000) echo "no response: network, proxy or TLS problem reaching $DF_HOST$([ "$DF_HOST_ASSUMED" = 1 ] && printf ' (the host was assumed, not read from Evo: ask for the URL)')" ;;
     skipped) echo "skipped (curl is not installed)" ;;
     *) echo "unexpected HTTP $1" ;;
   esac
@@ -242,8 +287,8 @@ case "$cmd" in
   status)
     echo "project: $PWD"
     echo "detected ecosystems: $(detect | sed 's/^$/none/')"
-    if discover_endpoint; then echo "endpoint: host=$DF_HOST tenant=$DF_TENANT (from $DF_SRC)"; else echo "endpoint: unknown (needs a URL copied from Evo: Application Supply Chain > Connections)"; fi
     if resolve_token; then echo "token: available (from $TOKEN_SRC)"; else echo "token: none (set SNYK_TOKEN, or authenticate the Snyk CLI)"; fi
+    if discover_endpoint; then echo "endpoint: host=$DF_HOST tenant=$DF_TENANT (from $DF_SRC)"; else echo "endpoint: unknown (needs a URL copied from Evo: Application Supply Chain > Connections)"; fi
     if command -v npm >/dev/null 2>&1; then
       _r="$(npm_config_update_notifier=false npm config get registry 2>/dev/null)"
       case "$_r" in */hidden/tenants/*) echo "npm: routed through the firewall ($_r)" ;; *) echo "npm: NOT routed through the firewall (registry ${_r:-unknown})" ;; esac
@@ -258,11 +303,12 @@ case "$cmd" in
     list="$(ecosystems)"
     [ -n "$list" ] || { echo "NEEDS ecosystem: nothing detected in $PWD. Ask which of npm, pypi, go to set up."; exit 4; }
     case " $list " in *" nuget "*) log "nuget is not automated: follow references/ECOSYSTEMS.md"; list="$(printf '%s' " $list " | sed 's/ nuget / /')" ;; esac
+    resolve_token >/dev/null 2>&1
     discover_endpoint; rc=$?
     [ "$rc" = 2 ] && exit 6
     [ "$rc" = 0 ] || { echo "NEEDS endpoint: ask the user to paste a registry URL from Evo (Application Supply Chain > Connections)."; exit 6; }
     check_host || exit 6
-    resolve_token || { echo "NEEDS token: no SNYK_TOKEN, SNYK_PAT or CLI-stored API token found."; exit 7; }
+    [ -n "$TOKEN" ] || { echo "NEEDS token: no SNYK_TOKEN, SNYK_PAT or CLI-stored API token found."; exit 7; }
     if [ "$cmd" = verify ]; then do_verify "$list"; exit $?; fi
     case " $list " in *" npm "*)
       case "$scope" in project|user) ;; *) echo "NEEDS scope: ask whether npm should use a project-level .npmrc or the user-level ~/.npmrc."; exit 5 ;; esac ;;

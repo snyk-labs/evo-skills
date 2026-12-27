@@ -33,28 +33,41 @@ It prints the detected ecosystems, the endpoint (if one is already in the enviro
 
 ### 2. Get the token (only if `status` says `token: none`)
 
-The firewall accepts an API token, a personal access token (PAT) or a service account token. Take the first that works, and do not ask when an earlier one succeeds:
+The firewall accepts an API token, a personal access token (PAT) or a service account token. Go down this list and stop at the first that works. Do not ask the user while an earlier step can still succeed:
 
 1. `SNYK_TOKEN` (or `SNYK_PAT`) is set: nothing to do.
-2. A Snyk CLI is available or installable: authenticate it, then let the script read the stored token.
+2. **A Snyk CLI already holds a token.** If `snyk` is on PATH (or you have `SNYK_BIN`), re-run `status` with `--snyk-bin`. It tries `snyk config get api` itself, and prints `token: available` on success.
+
+   ```bash
+   SNYK_BIN="$(command -v snyk)"
+   sh "$SKILL_DIR/scripts/configure.sh" status --snyk-bin "$SNYK_BIN"
+   ```
+3. **Sign the CLI in, then read the token again.** Only when step 2 found no token (or there was no CLI):
 
    ```bash
    SNYK_BIN="$(sh "$SKILL_DIR/scripts/install-snyk-cli.sh")"      # reuses a snyk on PATH, else a checksummed download
    sh "$SKILL_DIR/scripts/auth-headless.sh" "$SNYK_BIN" &          # run in the background; prints "login-url: <url>"
    ```
 
-   Show the user the `login-url` (it is a one-time login handle, not a credential) and wait for `auth: completed`. Then pass `--snyk-bin "$SNYK_BIN"` to every `configure.sh` call, so it reads the token with `snyk config get api`.
-3. If that yields no token or the verify step later says 401: the user creates one. A PAT is created only in the Snyk web UI (account settings, Personal access tokens, max 90 days). For CI or shared use, a service account token. Ask them to set it as `SNYK_TOKEN` for the session. Never ask them to paste it into the chat if they can export it. If they do, `export` it without echoing it.
+   Show the user the `login-url` (a one-time login handle, not a credential) and wait for `auth: completed`. Then pass `--snyk-bin "$SNYK_BIN"` to every `configure.sh` call.
+4. **The user creates one.** If step 3 yields no token, or the verify step later says 401. A PAT is created only in the Snyk web UI (account settings, Personal access tokens, 90 days at most). For CI or shared use, a service account token. Ask them to set it as `SNYK_TOKEN` for the session. If they hand it to you, `export` it without echoing it.
 
-The token is never printed, never put on a command line, and never written into the project. `configure.sh` writes it only to files with mode 600. `snyk config get api` is a best-effort source (the docs do not mention it, and a browser/OAuth login does not store an API token): the verify step in step 5 is what proves the token works.
+The token is never printed, never put on a command line, and never written into the project. `configure.sh` writes it only to files with mode 600. `snyk config get api` is a best-effort source: the docs do not mention it, and a plain browser (OAuth) login may not store an API token. The verify step (5) is what proves the token works.
 
-### 3. Get the endpoint
+### 3. Get the tenant and host
 
-The registry URL contains a tenant ID and a regional host that only Evo knows. If `status` printed `endpoint: unknown`, ask once:
+The registry URL is `https://<host>/hidden/tenants/<tenant-id>/registry/...`. `apply` finds the tenant ID itself, in this order, and prints where it came from:
+
+1. a URL already in `./.npmrc`, `~/.npmrc` or `pip.conf` (an explicit `--tenant` or `SNYK_TENANT_ID` overrides it);
+2. `--tenant <id>`, `SNYK_TENANT_ID` or `SNYK_DF_TENANT_ID`;
+3. the tenants API: `GET <api>/rest/tenants?version=2025-11-05` with the token. It takes the **first** tenant in the list. When the account has several, the output says `the first of N tenants` and names the one used, so tell the user which tenant that is and offer `--tenant <id>` if it is the wrong one;
+4. otherwise exit `6`: ask the user.
+
+The **host** is `--host`, `SNYK_DF_HOST`, or else the API host of the user's region (`SNYK_API_URL` or `SNYK_API`, default `api.snyk.io`). That last one is an assumption, because the docs only say to take the host from Evo. The output marks it `assumed`, and a `404` or no response at verify repeats that. When that happens, or when step 4 above applies, ask once:
 
 > In Evo, open **Application Supply Chain > Connections** and paste any one of the registry URLs there (for example the npm one).
 
-One paste is enough: the script reads the host and tenant from it and builds the URL for every ecosystem. Pass it as `--endpoint '<url>'`. It refuses hosts outside `*.snyk.io` and `*.snykgov.io`, because the token is sent there. For a private Snyk deployment, confirm with the user and add `--allow-custom-host`. If the user has no Evo access to Dependency Firewall, say it needs a tenant with Evo and the feature enabled, and stop.
+Pass it as `--endpoint '<url>'`. One URL holds the host and tenant for every ecosystem. The script refuses hosts outside `*.snyk.io` and `*.snykgov.io`, because the token is sent there. For a private deployment, confirm with the user and add `--allow-custom-host`. If the user has no access to Dependency Firewall in Evo, say it needs a tenant with Evo and the feature enabled, and stop.
 
 ### 4. Apply
 
@@ -69,8 +82,8 @@ b. Your whole machine: both go in ~/.npmrc.
 pip and Go are always user-level; do not ask. Preview first when the user wants to see it, then apply:
 
 ```bash
-sh "$SKILL_DIR/scripts/configure.sh" apply --scope project --endpoint '<url>' --snyk-bin "$SNYK_BIN" --dry-run
-sh "$SKILL_DIR/scripts/configure.sh" apply --scope project --endpoint '<url>' --snyk-bin "$SNYK_BIN"
+sh "$SKILL_DIR/scripts/configure.sh" apply --scope project --snyk-bin "$SNYK_BIN" --dry-run
+sh "$SKILL_DIR/scripts/configure.sh" apply --scope project --snyk-bin "$SNYK_BIN"      # add --endpoint '<url>' only if step 3 needed it
 ```
 
 `--ecosystem npm,pypi,go` overrides the detection. The script backs up each file it changes once, as `<file>.snyk-df-backup`, and re-running it replaces its own lines instead of adding duplicates.
@@ -105,12 +118,12 @@ Use a service account token stored as a CI secret named `SNYK_TOKEN`, write the 
 
 ## Ask only for
 
-- the registry URL from Evo, once (step 3);
+- the registry URL from Evo, only when the tenant or host cannot be found (step 3);
 - npm scope, project or user (step 4);
 - a token, only when none can be found (step 2);
 - which ecosystem, only when none is detected.
 
-Never ask for the region or tenant separately. They are in the URL.
+Never ask for the region or tenant separately: they come from the environment, the tenants API, or the pasted URL.
 
 ## Security rules
 
