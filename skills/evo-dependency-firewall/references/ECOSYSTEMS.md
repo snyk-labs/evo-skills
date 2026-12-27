@@ -4,7 +4,7 @@ Endpoints (replace `<host>` and `<tenant-id>` with what the URL from Evo contain
 
 | Ecosystem | Registry URL |
 |---|---|
-| npm, pnpm, bun | `https://<host>/hidden/tenants/<tenant-id>/registry/npm/` |
+| npm, pnpm, bun | `https://<host>/hidden/tenants/<tenant-id>/registry/npm_portable/` |
 | PyPI (pip, uv) | `https://<host>/hidden/tenants/<tenant-id>/registry/pypi/simple/` |
 | Go modules | `https://<host>/hidden/tenants/<tenant-id>/registry/golang/` |
 | NuGet | `https://<host>/hidden/tenants/<tenant-id>/registry/nuget/v3/index.json` |
@@ -16,11 +16,12 @@ Auth: npm uses `Authorization: Bearer <token>`. PyPI, Go and NuGet use HTTP Basi
 **npm / pnpm / bun**, in `./.npmrc` (project) or `~/.npmrc` (user):
 
 ```
-registry=https://<host>/hidden/tenants/<tenant-id>/registry/npm/
-//<host>/hidden/tenants/<tenant-id>/registry/npm/:_authToken=<token>     # always in ~/.npmrc, mode 600
+registry=https://<host>/hidden/tenants/<tenant-id>/registry/npm_portable/
+always-auth=true
+//<host>/hidden/tenants/<tenant-id>/registry/npm_portable/:_authToken=<token>     # always in ~/.npmrc, mode 600
 ```
 
-The docs also show `always-auth=true`. Current npm warns about it, so the script leaves it out. Add it only for an old client that needs it. The `_authToken` host and path must match the registry URL exactly, trailing slash included, or every request is a 401.
+`always-auth=true` is written too, as in a working file from Snyk. Current npm may warn that it is deprecated; it is harmless. The npm path is `npm_portable/`, as in that file (the docs page says `npm/`). The `_authToken` host and path must match the registry URL exactly, trailing slash included, or every request is a 401.
 
 **pip**, in `pip.conf` (`~/.config/pip/pip.conf` on Linux, `~/Library/Application Support/pip/pip.conf` on macOS, or `PIP_CONFIG_FILE`):
 

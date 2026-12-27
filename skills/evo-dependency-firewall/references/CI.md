@@ -12,8 +12,8 @@
   env:
     SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
   run: |
-    npm config set registry "https://<host>/hidden/tenants/<tenant-id>/registry/npm/"
-    npm config set "//<host>/hidden/tenants/<tenant-id>/registry/npm/:_authToken" "${SNYK_TOKEN}"
+    npm config set registry "https://<host>/hidden/tenants/<tenant-id>/registry/npm_portable/"
+    npm config set "//<host>/hidden/tenants/<tenant-id>/registry/npm_portable/:_authToken" "${SNYK_TOKEN}"
 ```
 
 Or commit a project `.npmrc` made with `configure.sh apply --scope project --token-ref env` and set `SNYK_TOKEN` in the job's environment. Runs from forked pull requests get no secrets and fail with 401. Dependabot needs its own secret under Settings > Secrets and variables > Dependabot.

@@ -135,7 +135,7 @@ check_host() {
 ep_for() { # ecosystem -> registry URL
   _b="https://$DF_HOST/hidden/tenants/$DF_TENANT/registry"
   case "$1" in
-    npm) echo "$_b/npm/" ;; pypi) echo "$_b/pypi/simple/" ;;
+    npm) echo "$_b/npm_portable/" ;; pypi) echo "$_b/pypi/simple/" ;;
     go) echo "$_b/golang/" ;; nuget) echo "$_b/nuget/v3/index.json" ;;
   esac
 }
@@ -222,10 +222,11 @@ ecosystems() {
 }
 
 apply_npm() {
-  _ep="$(ep_for npm)"; _auth="//$DF_HOST/hidden/tenants/$DF_TENANT/registry/npm/:_authToken"
+  _ep="$(ep_for npm)"; _auth="${_ep#https:}:_authToken"
   if [ "$scope" = project ]; then _regf="$npmrc_proj"; _rm=644; else _regf="$npmrc_user"; _rm=600; fi
   echo "npm: registry -> $_ep"
   replace_line "$_regf" "registry=" "registry=$_ep" "$_rm" || return 1
+  replace_line "$_regf" "always-auth=" "always-auth=true" "$_rm"
   if [ "$tokref" = env ]; then
     echo "  token: written as \${SNYK_TOKEN} in $_regf (every run needs SNYK_TOKEN set, or npm fails to read its config)"
     replace_line "$_regf" "$_auth=" "$_auth=\${SNYK_TOKEN}" "$_rm"
@@ -329,7 +330,7 @@ case "$cmd" in
       if grep -q '/hidden/tenants/' "$f"; then
         [ "$dry" = 1 ] && { echo "would clean $f"; continue; }
         _t="$f.snyk-df.$$"
-        awk '!(/\/hidden\/tenants\// && (/^registry=/ || /:_authToken=/))' "$f" > "$_t" && chmod "$(stat -c %a "$f" 2>/dev/null || stat -f %Lp "$f")" "$_t" && mv "$_t" "$f" 2>/dev/null || { rm -f "$_t"; refused "$f"; }
+        awk '!((/\/hidden\/tenants\// && (/^registry=/ || /:_authToken=/)) || /^always-auth=true$/)' "$f" > "$_t" && chmod "$(stat -c %a "$f" 2>/dev/null || stat -f %Lp "$f")" "$_t" && mv "$_t" "$f" 2>/dev/null || { rm -f "$_t"; refused "$f"; }
         echo "removed the firewall lines from $f (npm falls back to its default registry)"
       fi
     done

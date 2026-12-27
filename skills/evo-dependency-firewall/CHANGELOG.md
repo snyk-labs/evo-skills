@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.0 (2026-12-27)
+
+- npm registry path is `registry/npm_portable/` and `always-auth=true` is written, matching a working `.npmrc` from Snyk (the docs page says `npm/`). The host assumption (the region's API host, `api.snyk.io` for US-01) is confirmed by the same file. The pypi, Go and NuGet paths are still the documented ones and are unconfirmed.
+
 ## 0.2.0 (2026-12-27)
 
 - Token: `snyk config get api` is tried before any login. The headless login only runs when the CLI holds no token.

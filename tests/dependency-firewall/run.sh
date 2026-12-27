@@ -8,7 +8,7 @@ T="$(mktemp -d "${TMPDIR:-/tmp}/df-test.XXXXXX")"; trap 'rm -rf "$T"' EXIT
 export HOME="$T/home" NPM_CONFIG_USERCONFIG="" XDG_CONFIG_HOME="$T/home/.config"; unset NPM_CONFIG_USERCONFIG PIP_CONFIG_FILE
 mkdir -p "$HOME" "$T/proj" "$T/bin"
 TENANT="123e4567-e89b-12d3-a456-426614174000"
-EP="https://registry.eu.snyk.io/hidden/tenants/$TENANT/registry/npm/"
+EP="https://registry.eu.snyk.io/hidden/tenants/$TENANT/registry/npm_portable/"
 TOK="s3cr3t-token-value"
 # stub curl: the auth header arrives on stdin (never argv). The tenants API lists two tenants for the right token.
 T1="aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa"; T2="bbbbbbbb-2222-4222-8222-bbbbbbbbbbbb"
@@ -35,9 +35,9 @@ out="$(SNYK_DF_ENDPOINT=$EP env -u SNYK_TOKEN sh "$S" apply --scope project 2>&1
 check "no token -> exit 7 NEEDS token" '[ $rc = 7 ] && echo "$out" | grep -q "NEEDS token"'
 out="$(SNYK_DF_ENDPOINT=$EP SNYK_TOKEN=$TOK sh "$S" apply 2>&1)"; rc=$?
 check "npm without scope -> exit 5 NEEDS scope" '[ $rc = 5 ] && echo "$out" | grep -q "NEEDS scope"'
-out="$(SNYK_DF_ENDPOINT=https://evil.example.com/hidden/tenants/$TENANT/registry/npm/ SNYK_TOKEN=$TOK sh "$S" apply --scope user 2>&1)"; rc=$?
+out="$(SNYK_DF_ENDPOINT=https://evil.example.com/hidden/tenants/$TENANT/registry/npm_portable/ SNYK_TOKEN=$TOK sh "$S" apply --scope user 2>&1)"; rc=$?
 check "foreign host refused, nothing written" '[ $rc = 6 ] && [ ! -e "$HOME/.npmrc" ]'
-out="$(SNYK_DF_ENDPOINT=https://u:p@registry.eu.snyk.io/hidden/tenants/$TENANT/registry/npm/ SNYK_TOKEN=$TOK sh "$S" apply --scope user 2>&1)"; rc=$?
+out="$(SNYK_DF_ENDPOINT=https://u:p@registry.eu.snyk.io/hidden/tenants/$TENANT/registry/npm_portable/ SNYK_TOKEN=$TOK sh "$S" apply --scope user 2>&1)"; rc=$?
 check "URL with userinfo refused" '[ $rc = 6 ]'
 
 out="$(SNYK_DF_ENDPOINT=$EP SNYK_TOKEN=$TOK sh "$S" apply --scope project --dry-run 2>&1)"
@@ -45,7 +45,7 @@ check "dry run writes nothing" '[ ! -e .npmrc ] && [ ! -e "$HOME/.npmrc" ]'
 
 out="$(SNYK_DF_ENDPOINT=$EP SNYK_TOKEN=$TOK sh "$S" apply --scope project 2>&1)"; rc=$?
 check "project apply ok + verified" '[ $rc = 0 ] && echo "$out" | grep -q "verify npm: ok"'
-check "project .npmrc has registry, no token" 'grep -q "^registry=$EP\$" .npmrc && ! grep -q "$TOK" .npmrc'
+check "project .npmrc has registry and always-auth, no token" 'grep -q "^registry=$EP\$" .npmrc && grep -q "^always-auth=true\$" .npmrc && ! grep -q "$TOK" .npmrc'
 check "user ~/.npmrc has token, mode 600" 'grep -q ":_authToken=$TOK\$" "$HOME/.npmrc" && [ "$(stat -c %a "$HOME/.npmrc" 2>/dev/null || stat -f %Lp "$HOME/.npmrc")" = 600 ]'
 check "token never printed" '! echo "$out" | grep -q "$TOK"'
 SNYK_DF_ENDPOINT=$EP SNYK_TOKEN=$TOK sh "$S" apply --scope project >/dev/null 2>&1
@@ -59,7 +59,7 @@ check "status never prints the token" '! echo "$out" | grep -q "$TOK"'
 
 printf 'always-auth=false\nregistry=https://old.example/\n' > "$HOME/.npmrc"
 SNYK_DF_ENDPOINT=$EP SNYK_TOKEN=$TOK sh "$S" apply --scope user >/dev/null 2>&1
-check "user scope replaces an old registry line, keeps others, makes a backup" 'grep -q "^always-auth=false" "$HOME/.npmrc" && [ "$(grep -c "^registry=" "$HOME/.npmrc")" = 1 ] && grep -q "registry=$EP" "$HOME/.npmrc" && [ -f "$HOME/.npmrc.snyk-df-backup" ]'
+check "user scope replaces an old registry line, keeps others, makes a backup" 'grep -q "^always-auth=true" "$HOME/.npmrc" && [ "$(grep -c "^always-auth" "$HOME/.npmrc")" = 1 ] && [ "$(grep -c "^registry=" "$HOME/.npmrc")" = 1 ] && grep -q "registry=$EP" "$HOME/.npmrc" && [ -f "$HOME/.npmrc.snyk-df-backup" ]'
 
 rm -f .npmrc "$HOME/.npmrc"
 SNYK_DF_ENDPOINT=$EP SNYK_TOKEN=$TOK sh "$S" apply --scope project --token-ref env --no-verify >/dev/null 2>&1
@@ -84,7 +84,7 @@ check "remove cleans npm lines" '! grep -q hidden/tenants "$HOME/.npmrc"'
 # --- tenant discovery (no pasted endpoint) ---
 rm -f .npmrc "$HOME/.npmrc" requirements.txt; rm -rf "$HOME/Library" "$HOME/.config/pip"; : > "$T/curl-urls"
 out="$(env -u SNYK_DF_ENDPOINT SNYK_TOKEN=$TOK sh "$S" apply --scope project 2>&1)"; rc=$?
-check "no endpoint: first tenant from the API, host assumed" '[ $rc = 0 ] && grep -q "^registry=https://api.snyk.io/hidden/tenants/$T1/registry/npm/\$" .npmrc && echo "$out" | grep -q "Acme" && echo "$out" | grep -q "first of 2" && echo "$out" | grep -q "assumed"'
+check "no endpoint: first tenant from the API, host assumed" '[ $rc = 0 ] && grep -q "^registry=https://api.snyk.io/hidden/tenants/$T1/registry/npm_portable/\$" .npmrc && echo "$out" | grep -q "Acme" && echo "$out" | grep -q "first of 2" && echo "$out" | grep -q "assumed"'
 check "tenants API called on the API host with a version" 'grep -q "^https://api.snyk.io/rest/tenants?version=2025-11-05\$" "$T/curl-urls"'
 check "token not in any curl argument" '! grep -q "$TOK" "$T/curl-urls"'
 rm -f .npmrc "$HOME/.npmrc"
