@@ -25,7 +25,7 @@ Malicious and compromised packages are published every week, and a newly publish
 
 | What you want | What the skill does |
 |---|---|
-| **No hand-editing config** | Writes `.npmrc` (project or user), `pip.conf` and `GOPROXY` for you, keeps one backup of each file it touches, and replaces its own lines on a re-run instead of duplicating them. |
+| **No hand-editing config** | Writes `.npmrc` (project or user), `pip.conf`, `GOPROXY` and a user `NuGet.Config` for you, keeps one backup of each file it touches, and replaces its own lines on a re-run instead of duplicating them. |
 | **No token handling** | Uses `SNYK_TOKEN` if set, then a token the Snyk CLI already stores, and only then signs the CLI in with one login link. The token goes only into a mode-600 file in your home, never into the project, a command line or the chat. |
 | **No tenant lookup** | Finds your tenant ID from `SNYK_TENANT_ID`, or from the Snyk tenants API with your token. If that fails, paste any one registry URL from Evo and the skill builds the rest. |
 | **A checked result** | Sends a request through the registry with your token and reports `ok`, `401`, `403`, `404` or no response, each with what to do. |
@@ -36,7 +36,7 @@ Malicious and compromised packages are published every week, and a newly publish
 
 - A Snyk tenant with Evo and Dependency Firewall (open preview). Policies are set by an admin in Evo, under **Application Supply Chain > Policies**.
 - A Snyk token: an API token, a [personal access token](https://docs.snyk.io/developer-tools/snyk-api/authentication-for-api/personal-access-tokens-pats), or a service account token for CI. The skill finds one in `SNYK_TOKEN` or in a signed-in Snyk CLI, and helps you create one if neither exists.
-- npm, pip or Go. Supported by the firewall: npm, PyPI, Go modules and NuGet. NuGet is documented but not automated.
+- npm, pip, Go or NuGet: the four ecosystems the firewall supports. Yarn, uv and Poetry keep their own config and are documented, not automated.
 
 No Python is required. The scripts are plain `sh`.
 

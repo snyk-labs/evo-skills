@@ -6,7 +6,7 @@ Endpoints (replace `<host>` and `<tenant-id>` with what the URL from Evo contain
 |---|---|
 | npm, pnpm, bun | `https://<host>/hidden/tenants/<tenant-id>/registry/npm_portable/` |
 | PyPI (pip, uv) | `https://<host>/hidden/tenants/<tenant-id>/registry/pypi/simple/` |
-| Go modules | `https://<host>/hidden/tenants/<tenant-id>/registry/golang/` |
+| Go modules | `https://<host>/hidden/tenants/<tenant-id>/registry/golang` |
 | NuGet | `https://<host>/hidden/tenants/<tenant-id>/registry/nuget/v3/index.json` |
 
 Auth: npm uses `Authorization: Bearer <token>`. PyPI, Go and NuGet use HTTP Basic with username `snyk` and the token as the password.
@@ -30,7 +30,7 @@ always-auth=true
 index-url = https://<host>/hidden/tenants/<tenant-id>/registry/pypi/simple/
 ```
 
-and the credential in `~/.netrc` (pip reads it), so the token is not in a URL in a config file:
+The Evo UI shows the token inside the `index-url` (`https://snyk:<token>@<host>/...`). The skill keeps the URL plain and puts the credential in `~/.netrc` (pip reads it), so no token sits in a URL in a config file:
 
 ```
 # snyk-dependency-firewall <host>
@@ -39,17 +39,28 @@ login snyk
 password <token>
 ```
 
-**Go**: `go env -w GOPROXY=https://<host>/hidden/tenants/<tenant-id>/registry/golang/,direct` and the same `~/.netrc` entry. Leave `GOSUMDB` at its default; never turn it off. List private modules in `GOPRIVATE`. Do not put `|` in `GOPROXY` or add another proxy. Snyk does not evaluate policies for modules Go fetches directly from origin.
+**Go** (as the Evo UI shows it): `go env -w GOPROXY=https://<host>/hidden/tenants/<tenant-id>/registry/golang,direct` and the same `~/.netrc` entry. Leave `GOSUMDB` at its default; never turn it off. List private modules in `GOPRIVATE`. Do not put `|` in `GOPROXY` or add another proxy. Snyk does not evaluate policies for modules Go fetches directly from origin.
+
+**NuGet**, in the user config `~/.nuget/NuGet/NuGet.Config`, created only when no such file exists (or when this skill made it, marked by a comment). An existing file is left alone, because merging XML blindly can drop sources. The file keeps the source name `nuget.org`, so package source mapping and private feeds keep working:
+
+```xml
+<configuration>
+  <packageSources>
+    <clear />
+    <add key="nuget.org" value="https://<host>/hidden/tenants/<tenant-id>/registry/nuget/v3/index.json" />
+  </packageSources>
+  <packageSourceCredentials>
+    <nuget.org>
+      <add key="Username" value="snyk" />
+      <add key="ClearTextPassword" value="<token>" />
+    </nuget.org>
+  </packageSourceCredentials>
+</configuration>
+```
+
+`<clear />` removes nuget.org and every inherited source. NuGet queries every source it has, so no enabled source may still name nuget.org, or it installs versions the firewall refuses. The Evo UI offers `dotnet nuget update source nuget.org ... --password <token> --store-password-in-clear-text`; the skill writes the file instead so the token never sits on a command line. dotnet can encrypt a stored password only on Windows, hence the clear text (mode 600 here). Keep the credentials out of a committed `nuget.config`. For vulnerability warnings add an `auditSources` entry for the same URL.
 
 ## Not automated
-
-**NuGet.** Keep the source name `nuget.org` and point it at the Snyk URL:
-
-```
-dotnet nuget update source nuget.org --source <registry-url> --username snyk --password <token> --store-password-in-clear-text
-```
-
-`--password` puts the token on a command line, which is why the script does not run it. Run it yourself, or write a user-level `NuGet.Config` with a `packageSourceCredentials` block. No enabled source may still point at nuget.org, or packages bypass the firewall. For vulnerability warnings add an `auditSources` entry for the same URL. Do not commit credentials.
 
 **Yarn, uv, Poetry** keep their own configuration. uv also reads `UV_DEFAULT_INDEX` (or `UV_INDEX_URL` in older versions). Yarn 1 lockfiles keep download URLs, so a locked blocked version still installs: regenerate through the Snyk registry. `uv sync --frozen` skips the registry; use `uv sync --locked`.
 

@@ -1,6 +1,6 @@
 ---
 name: evo-dependency-firewall
-description: Set up Snyk Evo Dependency Firewall so npm, pip and Go installs go through Snyk's secure registry proxy, which blocks malware and too-new releases before they reach the machine. Scaffolds the project or user `.npmrc` (and pip and Go config), gets the Snyk token, and verifies it works. Also explains and resolves blocked installs ("[Snyk Dependency Firewall] Blocked ...", ETARGET, ENOVERSIONS, 403 policy denied) and gives CI setup. Use when the user wants to protect dependency installs, block malicious or brand-new packages, set up the Dependency Firewall or the Snyk registry, point .npmrc at Snyk, or an install was blocked by Snyk.
+description: Set up Snyk Evo Dependency Firewall so npm, pip, Go and NuGet installs go through Snyk's secure registry proxy, which blocks malware and too-new releases before they reach the machine. Scaffolds the project or user `.npmrc` (and pip, Go and NuGet config), gets the Snyk token, and verifies it works. Also explains and resolves blocked installs ("[Snyk Dependency Firewall] Blocked ...", ETARGET, ENOVERSIONS, 403 policy denied) and gives CI setup. Use when the user wants to protect dependency installs, block malicious or brand-new packages, set up the Dependency Firewall or the Snyk registry, point .npmrc at Snyk, or an install was blocked by Snyk.
 allowed-tools: Bash, Read, Edit, Write
 ---
 
@@ -79,7 +79,7 @@ a. This project: the registry line goes in ./.npmrc (no secret, safe to commit);
 b. Your whole machine: both go in ~/.npmrc.
 ```
 
-pip and Go are always user-level; do not ask. Preview first when the user wants to see it, then apply:
+pip, Go and NuGet are always user-level; do not ask. Preview first when the user wants to see it, then apply:
 
 ```bash
 sh "$SKILL_DIR/scripts/configure.sh" apply --scope project --snyk-bin "$SNYK_BIN" --dry-run
@@ -90,7 +90,7 @@ sh "$SKILL_DIR/scripts/configure.sh" apply --scope project --snyk-bin "$SNYK_BIN
 
 Exit codes tell you what is missing: `4` no ecosystem found (ask which), `5` scope, `6` endpoint, `7` token, `3` a write was refused. On `3` (a read-only home or an agent sandbox) do not look for another way in: say which file could not be written and give the user the exact command to run themselves, or use `--token-ref env` (npm only), which writes `${SNYK_TOKEN}` instead of the token so the project file needs no home access. With `--token-ref env`, npm fails to read its config whenever `SNYK_TOKEN` is unset, so use it for CI.
 
-NuGet is not automated, and Yarn, uv and Poetry keep their own config. See [references/ECOSYSTEMS.md](references/ECOSYSTEMS.md).
+NuGet is written to the user-level `~/.nuget/NuGet/NuGet.Config`, but only when that file does not exist or was made by this skill: an existing one is left alone and the script prints what to merge by hand. Yarn, uv and Poetry keep their own config. See [references/ECOSYSTEMS.md](references/ECOSYSTEMS.md).
 
 ### 5. Verify and report
 

@@ -1,9 +1,9 @@
 #!/usr/bin/env sh
-# Sets up, checks and removes the Snyk Dependency Firewall registry config for npm, pip and Go.
+# Sets up, checks and removes the Snyk Dependency Firewall registry config for npm, pip, Go and NuGet.
 #
 # Usage: configure.sh <status|apply|verify|remove> [options]
 #
-#   --ecosystem <list|auto>  npm, pypi, go (comma separated). Default auto: detected from the project files.
+#   --ecosystem <list|auto>  npm, pypi, go, nuget (comma separated). Default auto: detected from the project files.
 #   --scope <project|user>   npm only. project: the registry line goes in ./.npmrc (safe to commit, holds no secret).
 #                            user: the registry line goes in ~/.npmrc. The token is always written to ~/.npmrc.
 #                            pip and Go are always user-level.
@@ -52,6 +52,7 @@ done
 npmrc_user="${NPM_CONFIG_USERCONFIG:-$HOME/.npmrc}"
 npmrc_proj="$PWD/.npmrc"
 netrc="$HOME/.netrc"
+nugetcfg="$HOME/.nuget/NuGet/NuGet.Config"
 if [ -n "${PIP_CONFIG_FILE:-}" ]; then pipconf="$PIP_CONFIG_FILE"
 elif [ "$(uname -s)" = Darwin ]; then pipconf="$HOME/Library/Application Support/pip/pip.conf"
 else pipconf="${XDG_CONFIG_HOME:-$HOME/.config}/pip/pip.conf"; fi
@@ -136,7 +137,7 @@ ep_for() { # ecosystem -> registry URL
   _b="https://$DF_HOST/hidden/tenants/$DF_TENANT/registry"
   case "$1" in
     npm) echo "$_b/npm_portable/" ;; pypi) echo "$_b/pypi/simple/" ;;
-    go) echo "$_b/golang/" ;; nuget) echo "$_b/nuget/v3/index.json" ;;
+    go) echo "$_b/golang" ;; nuget) echo "$_b/nuget/v3/index.json" ;;
   esac
 }
 
@@ -207,12 +208,32 @@ pip_set() { # url
   mv "$_t" "$pipconf" 2>/dev/null || { rm -f "$_t"; refused "$pipconf"; }
 }
 
+NUGET_MARK="<!-- snyk-dependency-firewall -->"
+apply_nuget() {
+  _ep="$(ep_for nuget)"
+  echo "nuget: nuget.org source -> $_ep"
+  case "$TOKEN" in *[\<\>\&\"\']*) echo "  skipped: the token has characters that are not safe in XML"; return 0 ;; esac
+  if [ -f "$nugetcfg" ] && ! grep -q "snyk-dependency-firewall" "$nugetcfg"; then
+    echo "  skipped: $nugetcfg already exists and was not made by this skill, so it is left alone."
+    echo "  To do it by hand: keep the source NAME nuget.org, set its URL to the line above, add"
+    echo "  <packageSourceCredentials><nuget.org> Username snyk, ClearTextPassword <token>, and make sure no enabled source still names nuget.org."
+    return 0
+  fi
+  [ "$dry" = 1 ] && { echo "  would write $nugetcfg"; return 0; }
+  mkdir -p "$(dirname "$nugetcfg")" 2>/dev/null || refused "$nugetcfg"
+  _t="$nugetcfg.snyk-df.$$"
+  ( umask 077; printf '<?xml version="1.0" encoding="utf-8"?>\n%s\n<configuration>\n  <packageSources>\n    <clear />\n    <add key="nuget.org" value="%s" />\n  </packageSources>\n  <packageSourceCredentials>\n    <nuget.org>\n      <add key="Username" value="snyk" />\n      <add key="ClearTextPassword" value="%s" />\n    </nuget.org>\n  </packageSourceCredentials>\n</configuration>\n' "$NUGET_MARK" "$_ep" "$TOKEN" > "$_t" ) 2>/dev/null || { rm -f "$_t"; refused "$nugetcfg"; }
+  mv "$_t" "$nugetcfg" 2>/dev/null || { rm -f "$_t"; refused "$nugetcfg"; }
+  echo "  token: written to $nugetcfg (mode 600). <clear /> drops other inherited sources; nuget.org keeps its name."
+}
+
 # ---- ecosystems --------------------------------------------------------------------------------------------------
 detect() {
   _l=""
   { [ -f package.json ] || [ -f .npmrc ] || [ -f package-lock.json ] || [ -f pnpm-lock.yaml ] || [ -f bun.lock ]; } && _l="npm"
   { [ -f requirements.txt ] || [ -f pyproject.toml ] || [ -f setup.py ] || [ -f Pipfile ]; } && _l="${_l:+$_l,}pypi"
   [ -f go.mod ] && _l="${_l:+$_l,}go"
+  { ls ./*.csproj ./*.sln ./*.slnx ./nuget.config ./NuGet.Config ./Directory.Packages.props >/dev/null 2>&1; } && _l="${_l:+$_l,}nuget"
   printf '%s' "$_l"
 }
 
@@ -256,7 +277,7 @@ apply_go() {
 # ---- verify ------------------------------------------------------------------------------------------------------
 probe() { # ecosystem -> prints HTTP code
   _b="$(ep_for "$1")"
-  case "$1" in npm) _u="${_b}is-number" ;; pypi) _u="${_b}requests/" ;; go) _u="${_b}golang.org/x/text/@v/list" ;; nuget) _u="$_b" ;; esac
+  case "$1" in npm) _u="${_b}is-number" ;; pypi) _u="${_b}requests/" ;; go) _u="${_b}/golang.org/x/text/@v/list" ;; nuget) _u="$_b" ;; esac
   command -v curl >/dev/null 2>&1 || { echo "skipped"; return; }
   if [ "$1" = npm ]; then _auth="header = \"Authorization: Bearer $TOKEN\""; else _auth="user = \"snyk:$TOKEN\""; fi
   printf '%s\n' "$_auth" | curl -sS -o /dev/null -w '%{http_code}' --max-time 25 -K - "$_u" 2>/dev/null || echo "000"
@@ -298,12 +319,12 @@ case "$cmd" in
     if command -v go >/dev/null 2>&1; then
       case "$(go env GOPROXY 2>/dev/null)" in */hidden/tenants/*) echo "go: routed through the firewall" ;; *) echo "go: not routed through the firewall" ;; esac
     fi
+    if [ -f "$nugetcfg" ] && grep -q '/hidden/tenants/' "$nugetcfg"; then echo "nuget: routed through the firewall ($nugetcfg)"; else echo "nuget: not routed through the firewall"; fi
     exit 0 ;;
 
   apply|verify)
     list="$(ecosystems)"
     [ -n "$list" ] || { echo "NEEDS ecosystem: nothing detected in $PWD. Ask which of npm, pypi, go to set up."; exit 4; }
-    case " $list " in *" nuget "*) log "nuget is not automated: follow references/ECOSYSTEMS.md"; list="$(printf '%s' " $list " | sed 's/ nuget / /')" ;; esac
     resolve_token >/dev/null 2>&1
     discover_endpoint; rc=$?
     [ "$rc" = 2 ] && exit 6
@@ -317,7 +338,7 @@ case "$cmd" in
     [ "$dry" = 1 ] && echo "dry run: nothing is written"
     echo "endpoint: host=$DF_HOST tenant=$DF_TENANT (from $DF_SRC); token from $TOKEN_SRC"
     for e in $list; do
-      case "$e" in npm) apply_npm ;; pypi) apply_pypi ;; go) apply_go ;; *) log "unknown ecosystem $e" ;; esac
+      case "$e" in npm) apply_npm ;; pypi) apply_pypi ;; go) apply_go ;; nuget) apply_nuget ;; *) log "unknown ecosystem $e" ;; esac
     done
     [ "$dry" = 1 ] && exit 0
     if [ "$verify" = 1 ]; then do_verify "$list"; exit $?; fi
@@ -340,6 +361,9 @@ case "$cmd" in
         echo "removed the firewall index-url from $pipconf"; }
     fi
     [ "$dry" = 1 ] || netrc_unset
+    if [ -f "$nugetcfg" ] && grep -q "snyk-dependency-firewall" "$nugetcfg"; then
+      [ "$dry" = 1 ] && echo "would delete $nugetcfg" || { rm -f "$nugetcfg" && echo "removed $nugetcfg (it was made by this skill)"; }
+    fi
     if command -v go >/dev/null 2>&1; then
       case "$(go env GOPROXY 2>/dev/null)" in */hidden/tenants/*) [ "$dry" = 1 ] || { go env -u GOPROXY && echo "reset GOPROXY"; } ;; esac
     fi

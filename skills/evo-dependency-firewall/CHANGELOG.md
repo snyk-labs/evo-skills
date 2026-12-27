@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.0 (2026-12-27)
+
+- NuGet is automated: a user-level `~/.nuget/NuGet/NuGet.Config` that keeps the source name `nuget.org`, as the Evo UI shows. Created only when no such file exists or this skill made it; an existing file is left alone with instructions. `remove` deletes only a file this skill made. Tokens with XML-unsafe characters are refused.
+- Go: the proxy URL has no trailing slash (`.../registry/golang,direct`), matching the Evo UI. PyPI and NuGet paths were already as shown there.
+- Detection now also finds NuGet projects (`*.csproj`, `*.sln`, `nuget.config`, `Directory.Packages.props`).
+- Tests: 37 checks, with a stub `go`.
+
 ## 0.3.0 (2026-12-27)
 
 - npm registry path is `registry/npm_portable/` and `always-auth=true` is written, matching a working `.npmrc` from Snyk (the docs page says `npm/`). The host assumption (the region's API host, `api.snyk.io` for US-01) is confirmed by the same file. The pypi, Go and NuGet paths are still the documented ones and are unconfirmed.

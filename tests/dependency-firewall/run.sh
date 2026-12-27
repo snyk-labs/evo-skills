@@ -102,5 +102,32 @@ check "tenants API rejects the token -> asks for the endpoint (6)" '[ $rc = 6 ] 
 out="$(env -u SNYK_DF_ENDPOINT SNYK_TENANT_ID=not-a-uuid SNYK_TOKEN=$TOK sh "$S" apply --scope project 2>&1)"; rc=$?
 check "bad tenant id refused" '[ $rc = 6 ]'
 
+# --- go (stub go binary) and nuget ---
+cat > "$T/bin/go" <<GOSTUB
+#!/bin/sh
+f="$T/goenv"
+case "\$1 \$2" in
+  "env -w") printf '%s\n' "\${3#GOPROXY=}" > "\$f" ;;
+  "env -u") rm -f "\$f" ;;
+  "env GOPROXY") cat "\$f" 2>/dev/null ;;
+esac
+GOSTUB
+chmod +x "$T/bin/go"
+rm -f .npmrc "$HOME/.npmrc" "$HOME/.netrc"; rm -rf "$HOME/.nuget"; : > go.mod; : > App.csproj
+out="$(SNYK_DF_ENDPOINT=$EP SNYK_TOKEN=$TOK sh "$S" apply --ecosystem go,nuget 2>&1)"; rc=$?
+check "go + nuget apply ok and verified" '[ $rc = 0 ] && echo "$out" | grep -q "verify go: ok" && echo "$out" | grep -q "verify nuget: ok"'
+check "GOPROXY has no trailing slash and ,direct" '[ "$(cat "$T/goenv")" = "https://registry.eu.snyk.io/hidden/tenants/$TENANT/registry/golang,direct" ]'
+check "go token in netrc, not in GOPROXY" '! grep -q "$TOK" "$T/goenv" && grep -q "^password $TOK\$" "$HOME/.netrc"'
+NC="$HOME/.nuget/NuGet/NuGet.Config"
+check "NuGet.Config keeps the nuget.org name, has the token, mode 600" 'grep -q "<add key=\"nuget.org\" value=\"https://registry.eu.snyk.io/hidden/tenants/$TENANT/registry/nuget/v3/index.json\"" "$NC" && grep -q "ClearTextPassword\" value=\"$TOK\"" "$NC" && [ "$(stat -c %a "$NC" 2>/dev/null || stat -f %Lp "$NC")" = 600 ]'
+check "nuget token not printed" '! echo "$out" | grep -q "$TOK"'
+SNYK_DF_ENDPOINT=$EP SNYK_TOKEN=$TOK sh "$S" apply --ecosystem nuget --no-verify >/dev/null 2>&1
+check "nuget idempotent (one config)" '[ "$(grep -c "<clear />" "$NC")" = 1 ]'
+sh "$S" remove >/dev/null 2>&1
+check "remove deletes our NuGet.Config and resets GOPROXY" '[ ! -e "$NC" ] && [ ! -e "$T/goenv" ] && ! grep -q "$TOK" "$HOME/.netrc" 2>/dev/null'
+mkdir -p "$(dirname "$NC")"; printf '<configuration><!-- mine --></configuration>\n' > "$NC"
+out="$(SNYK_DF_ENDPOINT=$EP SNYK_TOKEN=$TOK sh "$S" apply --ecosystem nuget --no-verify 2>&1)"
+check "an existing foreign NuGet.Config is left alone" 'grep -q "mine" "$NC" && ! grep -q "$TOK" "$NC" && echo "$out" | grep -q "left alone"'
+
 echo "-- $pass passed, $fail failed"
 [ "$fail" = 0 ]
