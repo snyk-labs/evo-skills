@@ -9,6 +9,7 @@ An agent that opens this repository reads [AGENTS.md](AGENTS.md) first, then the
 | Skill | What it does |
 |-------|--------------|
 | [`evo-code-scanning-agent`](skills/evo-code-scanning-agent/SKILL.md) | Runs the Evo Code Scanning Agent (`snyk rift test --experimental`) on a local project, or on an imported SCM target through the REST Test API, optionally with Snyk Code in parallel. Installs the Snyk CLI when it is missing, authenticates with a browser login or an API token, and reports whether the scan found vulnerabilities, found none, or failed. Then builds a Markdown report (HTML on request): a combined risk report (both scanners deduplicated into distinct risks, with a leadership summary and a technical appendix), a CSA-only risk report in the same layout, or the CSA vs SAST comparison. Scripts do the candidates and arithmetic; the agent reviews every decision. |
+| [`evo-dependency-firewall`](skills/evo-dependency-firewall/SKILL.md) | Sets up the Evo Dependency Firewall so npm, pip and Go installs go through Snyk's registry proxy. Gets a Snyk token (environment, or the Snyk CLI after a one-time login), takes one registry URL from Evo, writes the project or user `.npmrc` (and pip and Go config), and verifies it with a request through the registry. Also explains blocked installs and maps each error to its policy and next step. Plain `sh`, no Python. |
 | [`evo-explore`](skills/evo-explore/SKILL.md) | Onboarding for the Snyk Evo MCP connector. Shows what data the server exposes and what can be asked of it, using your own tenant. Read-only. |
 | [`evo-posture-report`](skills/evo-posture-report/SKILL.md) | Builds an overview of your AI security posture in Evo (inventory, issues and risk across machines, models, skills, MCP servers and policies) from the Evo MCP server. |
 
@@ -26,7 +27,7 @@ The quickest way is the [`skills`](https://github.com/vercel-labs/skills) CLI, w
 npx skills add snyk-labs/evo-skills --skill evo-code-scanning-agent
 ```
 
-Swap the `--skill` value for `evo-explore` or `evo-posture-report` to install those. Run `npx skills add snyk-labs/evo-skills` with no `--skill` to pick from the list.
+Swap the `--skill` value for `evo-dependency-firewall`, `evo-explore` or `evo-posture-report` to install those. Run `npx skills add snyk-labs/evo-skills` with no `--skill` to pick from the list.
 
 To install by hand instead, each skill is a self-contained directory under `skills/`. Copy or symlink it into the skills directory of your agent:
 
@@ -84,6 +85,7 @@ SNYK_TOKEN=<token> tests/isolated/run.sh   # also run a real authenticated scan
 ```bash
 sh tests/api/run.sh
 python3 tests/reports/test_grouping.py
+sh tests/dependency-firewall/run.sh   # evo-dependency-firewall: config edits, token handling, verify (offline, throwaway HOME)
 ```
 
 `skills/evo-code-scanning-agent/evals/juice-shop/run.sh <juice-shop-checkout>` rebuilds all three reports from saved juice-shop results and checks the headline numbers: the comparison against the reference report, and the combined and CSA-only risk counts.

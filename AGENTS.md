@@ -1,6 +1,8 @@
 # Agent instructions
 
-This repository holds Agent Skills for Snyk Evo. It is not an application. The procedure for a scan lives in [`skills/evo-code-scanning-agent/SKILL.md`](skills/evo-code-scanning-agent/SKILL.md). Read that file and follow it. The notes here are the rules that change the result when they are skipped.
+This repository holds Agent Skills for Snyk Evo. It is not an application. The Dependency Firewall skill is separate: for setting up the firewall or a blocked install, read [`skills/evo-dependency-firewall/SKILL.md`](skills/evo-dependency-firewall/SKILL.md) and nothing else here applies. Its rules: never print or commit a token, write it only to a mode-600 file in the home directory, take the registry URL from the user's paste, and never suggest bypassing a block.
+
+The procedure for a scan lives in [`skills/evo-code-scanning-agent/SKILL.md`](skills/evo-code-scanning-agent/SKILL.md). Read that file and follow it. The notes here are the rules that change the result when they are skipped.
 
 ## When to scan
 
