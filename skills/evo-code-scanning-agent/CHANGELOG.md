@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.5.3 (2026-12-27)
+
+- New `README.md` for the skill: install command, a one-line prompt to start, what the skill saves you, how it differs from static analysis alone, requirements and links.
+
 ## 2.5.2 (2026-12-27)
 
 - Works without `python3`. A test in a minimal container (no `python3`, no root) ran the scans fine but the agent could not build the report, said so to the user, and suggested `sudo apt-get install python3`. The scan results do not need Python, only the report scripts do, so SKILL.md now tells the agent to write the Markdown report itself from the raw results (with `node`, `jq` or a file read) and present it as normal, without raising the missing tool. API mode still needs `python3` and says so.
