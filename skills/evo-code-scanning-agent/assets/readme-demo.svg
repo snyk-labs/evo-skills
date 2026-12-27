@@ -1,45 +1,62 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="880" height="588" viewBox="0 0 880 588" role="img" aria-label="Illustrative mock of the Code Scanning Agent skill running in Claude Code">
-<rect width="880" height="588" rx="12" fill="#14161f"/>
-<rect width="880" height="40" rx="12" fill="#1d2030"/><rect y="28" width="880" height="12" fill="#1d2030"/>
-<circle cx="26" cy="20" r="6.5" fill="#ff5f56"/><circle cx="48" cy="20" r="6.5" fill="#ffbd2e"/><circle cx="70" cy="20" r="6.5" fill="#27c93f"/>
-<text x="440" y="25" text-anchor="middle" font-family="-apple-system,Segoe UI,Helvetica,Arial,sans-serif" font-size="13" fill="#7f88a8">Claude Code</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="842" viewBox="0 0 900 842" role="img" aria-label="Illustrative mock-up of Claude Code running the Code Scanning Agent skill">
+<rect width="900" height="842" rx="12" fill="#15171e"/>
+<path d="M0 12a12 12 0 0 1 12-12h876a12 12 0 0 1 12 12v32H0z" fill="#1e2130"/>
+<circle cx="26" cy="22" r="6.5" fill="#ff5f56"/><circle cx="48" cy="22" r="6.5" fill="#ffbd2e"/><circle cx="70" cy="22" r="6.5" fill="#27c93f"/>
+<text x="450" y="27" text-anchor="middle" font-family="-apple-system,Segoe UI,Helvetica,Arial,sans-serif" font-size="13" fill="#7d8499">my-app — claude</text>
 <g font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,&apos;Liberation Mono&apos;,monospace" font-size="15" xml:space="preserve">
-<text x="28.0" y="82" fill="#e8825b" textLength="9.0" lengthAdjust="spacingAndGlyphs" font-weight="700">❯</text>
-<text x="46.1" y="82" fill="#d6dbeb" textLength="334.1" lengthAdjust="spacingAndGlyphs" font-weight="700">Scan this project for security issues</text>
-<text x="28.0" y="130" fill="#e8825b" textLength="9.0" lengthAdjust="spacingAndGlyphs" font-weight="700">●</text>
-<text x="46.1" y="130" fill="#d6dbeb" textLength="81.3" lengthAdjust="spacingAndGlyphs">Using the</text>
-<text x="136.4" y="130" fill="#7aa2f7" textLength="207.7" lengthAdjust="spacingAndGlyphs">evo-code-scanning-agent</text>
-<text x="353.1" y="130" fill="#d6dbeb" textLength="397.3" lengthAdjust="spacingAndGlyphs">skill. Plan: Code Scanning Agent + Snyk Code</text>
-<text x="46.1" y="154" fill="#d6dbeb" textLength="442.5" lengthAdjust="spacingAndGlyphs">in parallel, current directory, your default org.</text>
-<text x="46.1" y="202" fill="#7f88a8" textLength="9.0" lengthAdjust="spacingAndGlyphs">⎿</text>
-<text x="73.2" y="202" fill="#7fd98a" textLength="9.0" lengthAdjust="spacingAndGlyphs" font-weight="700">✓</text>
-<text x="91.2" y="202" fill="#d6dbeb" textLength="126.4" lengthAdjust="spacingAndGlyphs">Snyk CLI ready</text>
-<text x="226.7" y="202" fill="#7f88a8" textLength="243.8" lengthAdjust="spacingAndGlyphs">(cached, checksum verified)</text>
-<text x="46.1" y="226" fill="#7f88a8" textLength="9.0" lengthAdjust="spacingAndGlyphs">⎿</text>
-<text x="73.2" y="226" fill="#7fd98a" textLength="9.0" lengthAdjust="spacingAndGlyphs" font-weight="700">✓</text>
-<text x="91.2" y="226" fill="#d6dbeb" textLength="126.4" lengthAdjust="spacingAndGlyphs">Signed in with</text>
-<text x="226.7" y="226" fill="#7aa2f7" textLength="90.3" lengthAdjust="spacingAndGlyphs">SNYK_TOKEN</text>
-<text x="46.1" y="250" fill="#7f88a8" textLength="9.0" lengthAdjust="spacingAndGlyphs">⎿</text>
-<text x="73.2" y="250" fill="#7fd98a" textLength="9.0" lengthAdjust="spacingAndGlyphs" font-weight="700">✓</text>
-<text x="91.2" y="250" fill="#d6dbeb" textLength="252.8" lengthAdjust="spacingAndGlyphs">Scanned with CSA + Snyk Code</text>
-<text x="353.1" y="250" fill="#7f88a8" textLength="72.2" lengthAdjust="spacingAndGlyphs">(2m 14s)</text>
-<text x="28.0" y="298" fill="#e8825b" textLength="9.0" lengthAdjust="spacingAndGlyphs" font-weight="700">●</text>
-<text x="46.1" y="298" fill="#d6dbeb" textLength="144.5" lengthAdjust="spacingAndGlyphs" font-weight="700">3 distinct risks</text>
-<text x="199.6" y="298" fill="#d6dbeb" textLength="279.9" lengthAdjust="spacingAndGlyphs">found, after merging duplicates</text>
-<text x="46.1" y="346" fill="#7f88a8" textLength="72.2" lengthAdjust="spacingAndGlyphs">SEVERITY</text>
-<text x="136.4" y="346" fill="#7f88a8" textLength="36.1" lengthAdjust="spacingAndGlyphs">RISK</text>
-<text x="488.5" y="346" fill="#7f88a8" textLength="72.2" lengthAdjust="spacingAndGlyphs">LOCATION</text>
-<text x="46.1" y="370" fill="#ff6b6b" textLength="36.1" lengthAdjust="spacingAndGlyphs" font-weight="700">high</text>
-<text x="136.4" y="370" fill="#d6dbeb" textLength="334.1" lengthAdjust="spacingAndGlyphs">Missing authorization on order update</text>
-<text x="488.5" y="370" fill="#7f88a8" textLength="207.7" lengthAdjust="spacingAndGlyphs">src/routes/orders.ts:42</text>
-<text x="46.1" y="394" fill="#f2c94c" textLength="54.2" lengthAdjust="spacingAndGlyphs" font-weight="700">medium</text>
-<text x="136.4" y="394" fill="#d6dbeb" textLength="234.8" lengthAdjust="spacingAndGlyphs">Predictable temp file path</text>
-<text x="488.5" y="394" fill="#7f88a8" textLength="189.6" lengthAdjust="spacingAndGlyphs">src/utils/logger.ts:9</text>
-<text x="46.1" y="418" fill="#f2c94c" textLength="54.2" lengthAdjust="spacingAndGlyphs" font-weight="700">medium</text>
-<text x="136.4" y="418" fill="#d6dbeb" textLength="198.7" lengthAdjust="spacingAndGlyphs">Container runs as root</text>
-<text x="488.5" y="418" fill="#7f88a8" textLength="108.4" lengthAdjust="spacingAndGlyphs">Dockerfile:9</text>
-<text x="46.1" y="466" fill="#d6dbeb" textLength="63.2" lengthAdjust="spacingAndGlyphs">Report:</text>
-<text x="118.3" y="466" fill="#7aa2f7" textLength="469.6" lengthAdjust="spacingAndGlyphs">/tmp/snyk-evo-my-app.x7Kp2q/report/security-risks.md</text>
-<text x="46.1" y="490" fill="#7f88a8" textLength="198.7" lengthAdjust="spacingAndGlyphs">CSA scan ID: 7c1e…9a4f</text>
-<text x="46.1" y="538" fill="#d6dbeb" textLength="442.5" lengthAdjust="spacingAndGlyphs">Want me to apply the suggested fixes and re-scan?</text>
+<rect x="45" y="64" width="60" height="9" fill="#d97757" shape-rendering="crispEdges"/>
+<rect x="45" y="73" width="10" height="9" fill="#d97757" shape-rendering="crispEdges"/>
+<rect x="60" y="73" width="30" height="9" fill="#d97757" shape-rendering="crispEdges"/>
+<rect x="95" y="73" width="10" height="9" fill="#d97757" shape-rendering="crispEdges"/>
+<rect x="35" y="82" width="80" height="9" fill="#d97757" shape-rendering="crispEdges"/>
+<rect x="45" y="91" width="60" height="9" fill="#d97757" shape-rendering="crispEdges"/>
+<rect x="50" y="100" width="5" height="9" fill="#d97757" shape-rendering="crispEdges"/>
+<rect x="60" y="100" width="5" height="9" fill="#d97757" shape-rendering="crispEdges"/>
+<rect x="85" y="100" width="5" height="9" fill="#d97757" shape-rendering="crispEdges"/>
+<rect x="95" y="100" width="5" height="9" fill="#d97757" shape-rendering="crispEdges"/>
+<text x="120.3" y="80" fill="#dcdfe8" textLength="99.3" lengthAdjust="spacingAndGlyphs" font-weight="700">Claude Code</text>
+<text x="120.3" y="104" fill="#7d8499" textLength="90.3" lengthAdjust="spacingAndGlyphs">Sonnet 5.5</text>
+<text x="120.3" y="128" fill="#7d8499" textLength="153.5" lengthAdjust="spacingAndGlyphs">~/projects/my-app</text>
+<rect x="20" y="159" width="860" height="24" fill="#242838"/>
+<text x="30.0" y="176" fill="#dcdfe8" textLength="9.0" lengthAdjust="spacingAndGlyphs" font-weight="700">❯</text>
+<text x="48.1" y="176" fill="#dcdfe8" textLength="334.1" lengthAdjust="spacingAndGlyphs">Scan this project for security issues</text>
+<text x="30.0" y="224" fill="#d97757" textLength="9.0" lengthAdjust="spacingAndGlyphs" font-weight="700">●</text>
+<text x="48.1" y="224" fill="#dcdfe8" textLength="54.2" lengthAdjust="spacingAndGlyphs">Skill(</text>
+<text x="102.2" y="224" fill="#7aa2f7" textLength="207.7" lengthAdjust="spacingAndGlyphs">evo-code-scanning-agent</text>
+<text x="309.9" y="224" fill="#dcdfe8" textLength="9.0" lengthAdjust="spacingAndGlyphs">)</text>
+<text x="48.1" y="248" fill="#7d8499" textLength="252.8" lengthAdjust="spacingAndGlyphs">⎿  Successfully loaded skill</text>
+<text x="30.0" y="296" fill="#d97757" textLength="9.0" lengthAdjust="spacingAndGlyphs" font-weight="700">●</text>
+<text x="48.1" y="296" fill="#dcdfe8" textLength="577.9" lengthAdjust="spacingAndGlyphs">Plan: Code Scanning Agent + Snyk Code in parallel, combined risk</text>
+<text x="48.1" y="320" fill="#dcdfe8" textLength="415.4" lengthAdjust="spacingAndGlyphs">report, current directory, default org, US-01.</text>
+<text x="48.1" y="344" fill="#7d8499" textLength="343.1" lengthAdjust="spacingAndGlyphs">Ran 1 shell command (ctrl+o to expand)</text>
+<text x="30.0" y="392" fill="#d97757" textLength="9.0" lengthAdjust="spacingAndGlyphs" font-weight="700">●</text>
+<text x="48.1" y="392" fill="#dcdfe8" textLength="162.5" lengthAdjust="spacingAndGlyphs">Authenticated with</text>
+<text x="219.6" y="392" fill="#7aa2f7" textLength="90.3" lengthAdjust="spacingAndGlyphs">SNYK_TOKEN</text>
+<text x="309.9" y="392" fill="#dcdfe8" textLength="189.6" lengthAdjust="spacingAndGlyphs">. Running both scans.</text>
+<text x="48.1" y="416" fill="#7d8499" textLength="352.2" lengthAdjust="spacingAndGlyphs">Ran 3 shell commands (ctrl+o to expand)</text>
+<text x="30.0" y="464" fill="#d97757" textLength="9.0" lengthAdjust="spacingAndGlyphs" font-weight="700">●</text>
+<text x="48.1" y="464" fill="#dcdfe8" textLength="144.5" lengthAdjust="spacingAndGlyphs" font-weight="700">3 distinct risks</text>
+<text x="201.6" y="464" fill="#dcdfe8" textLength="216.7" lengthAdjust="spacingAndGlyphs">after merging duplicates</text>
+<text x="48.1" y="512" fill="#7d8499" textLength="72.2" lengthAdjust="spacingAndGlyphs">SEVERITY</text>
+<text x="138.4" y="512" fill="#7d8499" textLength="36.1" lengthAdjust="spacingAndGlyphs">RISK</text>
+<text x="490.5" y="512" fill="#7d8499" textLength="72.2" lengthAdjust="spacingAndGlyphs">LOCATION</text>
+<text x="48.1" y="536" fill="#ff6b6b" textLength="36.1" lengthAdjust="spacingAndGlyphs" font-weight="700">high</text>
+<text x="138.4" y="536" fill="#dcdfe8" textLength="334.1" lengthAdjust="spacingAndGlyphs">Missing authorization on order update</text>
+<text x="490.5" y="536" fill="#7d8499" textLength="207.7" lengthAdjust="spacingAndGlyphs">src/routes/orders.ts:42</text>
+<text x="48.1" y="560" fill="#f2c94c" textLength="54.2" lengthAdjust="spacingAndGlyphs" font-weight="700">medium</text>
+<text x="138.4" y="560" fill="#dcdfe8" textLength="234.8" lengthAdjust="spacingAndGlyphs">Predictable temp file path</text>
+<text x="490.5" y="560" fill="#7d8499" textLength="189.6" lengthAdjust="spacingAndGlyphs">src/utils/logger.ts:9</text>
+<text x="48.1" y="584" fill="#f2c94c" textLength="54.2" lengthAdjust="spacingAndGlyphs" font-weight="700">medium</text>
+<text x="138.4" y="584" fill="#dcdfe8" textLength="198.7" lengthAdjust="spacingAndGlyphs">Container runs as root</text>
+<text x="490.5" y="584" fill="#7d8499" textLength="108.4" lengthAdjust="spacingAndGlyphs">Dockerfile:9</text>
+<text x="48.1" y="632" fill="#dcdfe8" textLength="63.2" lengthAdjust="spacingAndGlyphs">Report:</text>
+<text x="120.3" y="632" fill="#7aa2f7" textLength="469.6" lengthAdjust="spacingAndGlyphs">/tmp/snyk-evo-my-app.x7Kp2q/report/security-risks.md</text>
+<text x="48.1" y="656" fill="#dcdfe8" textLength="442.5" lengthAdjust="spacingAndGlyphs">Want me to apply the suggested fixes and re-scan?</text>
+<text x="30.0" y="704" fill="#d97757" textLength="9.0" lengthAdjust="spacingAndGlyphs">✻</text>
+<text x="48.1" y="704" fill="#7d8499" textLength="162.5" lengthAdjust="spacingAndGlyphs">Churned for 2m 14s</text>
+<rect x="20" y="719" width="860" height="1" fill="#3a3f55"/>
+<text x="30.0" y="752" fill="#dcdfe8" textLength="9.0" lengthAdjust="spacingAndGlyphs" font-weight="700">❯</text>
+<text x="48.1" y="752" fill="#7d8499" textLength="207.7" lengthAdjust="spacingAndGlyphs">Try &quot;fix the high risk&quot;</text>
+<rect x="20" y="767" width="860" height="1" fill="#3a3f55"/>
+<text x="48.1" y="800" fill="#7d8499" textLength="135.4" lengthAdjust="spacingAndGlyphs">? for shortcuts</text>
 </g></svg>

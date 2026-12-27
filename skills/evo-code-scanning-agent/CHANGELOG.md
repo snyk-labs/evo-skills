@@ -2,7 +2,7 @@
 
 ## 2.5.3 (2026-12-27)
 
-- README shows an illustrative terminal mock-up (`assets/readme-demo.svg`, made-up findings).
+- README shows an illustrative terminal mock-up (`assets/readme-demo.svg`, made-up findings) in the Claude Code interface: mascot banner, prompt, skill and tool lines, input box.
 - New `README.md` for the skill: install command, a one-line prompt to start, what the skill saves you, how it differs from static analysis alone, requirements and links.
 
 ## 2.5.2 (2026-12-27)

@@ -18,7 +18,7 @@ Then, in Claude Code, Cursor, Codex or another agent, say:
 > **Scan this project for security issues.**
 
 <p align="center">
-  <img src="assets/readme-demo.svg" alt="Illustrative terminal mock-up: Claude Code runs the Code Scanning Agent skill and lists three distinct risks" width="760">
+  <img src="assets/readme-demo.svg" alt="Illustrative mock-up of Claude Code running the Code Scanning Agent skill and listing three distinct risks" width="720">
   <br><sub>Illustrative mock-up. The findings shown are made up.</sub>
 </p>
 
