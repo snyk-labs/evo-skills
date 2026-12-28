@@ -142,8 +142,8 @@ NuGet is written to the user-level `~/.nuget/NuGet/NuGet.Config`, but only when 
 
 1. Congratulate, and confirm: "🎉 Your <ecosystems> installs now go through the Snyk Dependency Firewall, and it is verified: the registry accepted the token."
 2. The value, in plain words: "Every install is checked against your policies before it reaches this machine. Known malware is blocked, and so is any release newer than the cooldown (7 days by default), so a hijacked release cannot land in its first days."
-3. Where it lives, for the two files only: "The project `.npmrc` has the registry URL and no secret, so commit it. The token is in `~/.npmrc` (mode 600), never in the project."
-4. One "Good to know" line, **only the parts that apply**, joined with semicolons: you assumed npm because there was no manifest (say so, and "tell me if you meant pip, Go or NuGet"); you used the first of several tenants (name it); teammates need their own token; a sandboxed agent needs `api.snyk.io` allowed for `npm install`.
+3. Where it lives, for the two files only: "The project `.npmrc` has the registry URL and no secret, so commit it (teammates add their own token to `~/.npmrc`). Your token is in `~/.npmrc` (mode 600), never in the project."
+4. One short "Good to know" line, **only the parts that apply**, in plain words with no flags or option names: you assumed npm because there was no manifest ("tell me if you meant pip, Go or NuGet"); you used the first of several tenants (name it, "say so if you want another"); a sandboxed agent needs `api.snyk.io` allowed for `npm install`.
 
 Do not add an undo line, a list of coverage gaps, the host, file paths beyond the two above, or where installs show up in Evo (this skill has not confirmed it). When the user asks to try it, a package published in the last few days shows the cooldown at work, for example `npm install <package>@latest` on a package that releases often.
 

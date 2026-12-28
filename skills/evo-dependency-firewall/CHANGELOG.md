@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.11.1
+
+- Report wording: teammates' tokens fold into the "commit it" line, and the "Good to know" line drops flags such as `--tenant <id>` in favor of plain words.
+
 ## 0.11.0
 
 - The report is now a four-line celebration that states what the firewall does for the user (malware, cooldown). It no longer ends with an undo command; removal is its own documented use case ("Remove it") that runs `configure.sh remove` on request.
