@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.11.2
+
+- README: add a terminal mock-up (`assets/readme-demo.svg`) of the setup run, in the same style as the Code Scanning Agent skill.
+
 ## 0.11.1
 
 - Report wording: teammates' tokens fold into the "commit it" line, and the "Good to know" line drops flags such as `--tenant <id>` in favor of plain words.

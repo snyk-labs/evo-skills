@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="914" viewBox="0 0 900 914" role="img" aria-label="Illustrative mock-up of Claude Code running the Dependency Firewall skill">
+<rect width="900" height="914" rx="12" fill="#15171e"/>
+<path d="M0 12a12 12 0 0 1 12-12h876a12 12 0 0 1 12 12v32H0z" fill="#1e2130"/>
+<circle cx="26" cy="22" r="6.5" fill="#ff5f56"/><circle cx="48" cy="22" r="6.5" fill="#ffbd2e"/><circle cx="70" cy="22" r="6.5" fill="#27c93f"/>
+<text x="450" y="27" text-anchor="middle" font-family="-apple-system,Segoe UI,Helvetica,Arial,sans-serif" font-size="13" fill="#7d8499">my-app — claude</text>
+<g font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,&apos;Liberation Mono&apos;,monospace" font-size="15" xml:space="preserve">
+<rect x="45" y="64" width="60" height="9" fill="#d97757" shape-rendering="crispEdges"/>
+<rect x="45" y="73" width="10" height="9" fill="#d97757" shape-rendering="crispEdges"/>
+<rect x="60" y="73" width="30" height="9" fill="#d97757" shape-rendering="crispEdges"/>
+<rect x="95" y="73" width="10" height="9" fill="#d97757" shape-rendering="crispEdges"/>
+<rect x="35" y="82" width="80" height="9" fill="#d97757" shape-rendering="crispEdges"/>
+<rect x="45" y="91" width="60" height="9" fill="#d97757" shape-rendering="crispEdges"/>
+<rect x="50" y="100" width="5" height="9" fill="#d97757" shape-rendering="crispEdges"/>
+<rect x="60" y="100" width="5" height="9" fill="#d97757" shape-rendering="crispEdges"/>
+<rect x="85" y="100" width="5" height="9" fill="#d97757" shape-rendering="crispEdges"/>
+<rect x="95" y="100" width="5" height="9" fill="#d97757" shape-rendering="crispEdges"/>
+<text x="120.3" y="80" fill="#dcdfe8" textLength="99.3" lengthAdjust="spacingAndGlyphs" font-weight="700">Claude Code</text>
+<text x="120.3" y="104" fill="#7d8499" textLength="90.3" lengthAdjust="spacingAndGlyphs">Sonnet 5.5</text>
+<text x="120.3" y="128" fill="#7d8499" textLength="153.5" lengthAdjust="spacingAndGlyphs">~/projects/my-app</text>
+<rect x="20" y="159" width="860" height="24" fill="#242838"/>
+<text x="30.0" y="176" fill="#dcdfe8" textLength="9.0" lengthAdjust="spacingAndGlyphs" font-weight="700">❯</text>
+<text x="48.1" y="176" fill="#dcdfe8" textLength="315.9" lengthAdjust="spacingAndGlyphs">Set up the dependency firewall here</text>
+<text x="30.0" y="224" fill="#d97757" textLength="9.0" lengthAdjust="spacingAndGlyphs" font-weight="700">●</text>
+<text x="48.1" y="224" fill="#dcdfe8" textLength="54.2" lengthAdjust="spacingAndGlyphs">Skill(</text>
+<text x="102.3" y="224" fill="#7aa2f7" textLength="207.6" lengthAdjust="spacingAndGlyphs">evo-dependency-firewall</text>
+<text x="309.9" y="224" fill="#dcdfe8" textLength="9.0" lengthAdjust="spacingAndGlyphs">)</text>
+<text x="48.1" y="248" fill="#7d8499" textLength="252.7" lengthAdjust="spacingAndGlyphs">⎿  Successfully loaded skill</text>
+<text x="30.0" y="296" fill="#d97757" textLength="9.0" lengthAdjust="spacingAndGlyphs" font-weight="700">●</text>
+<text x="48.1" y="296" fill="#dcdfe8" textLength="686.0" lengthAdjust="spacingAndGlyphs">No manifest in this directory, so I&#x27;m assuming npm. I&#x27;m signing the Snyk CLI</text>
+<text x="48.1" y="320" fill="#dcdfe8" textLength="370.1" lengthAdjust="spacingAndGlyphs">in. Open this link and approve the login:</text>
+<text x="48.1" y="344" fill="#7aa2f7" textLength="613.8" lengthAdjust="spacingAndGlyphs">https://app.snyk.io/login?token=3f9c1a7e-5b2d-4c80-9a1e-7d42c6b0f8e1</text>
+<text x="48.1" y="368" fill="#7d8499" textLength="352.0" lengthAdjust="spacingAndGlyphs">Ran 3 shell commands (ctrl+o to expand)</text>
+<text x="30.0" y="416" fill="#d97757" textLength="9.0" lengthAdjust="spacingAndGlyphs" font-weight="700">●</text>
+<text x="48.1" y="416" fill="#dcdfe8" textLength="559.7" lengthAdjust="spacingAndGlyphs" font-weight="700">Your npm installs now go through the Snyk Dependency Firewall,</text>
+<text x="48.1" y="440" fill="#dcdfe8" textLength="460.4" lengthAdjust="spacingAndGlyphs">and it&#x27;s verified: the registry accepted the token.</text>
+<text x="48.1" y="488" fill="#dcdfe8" textLength="622.8" lengthAdjust="spacingAndGlyphs">Every install is checked against your policies before it reaches this</text>
+<text x="48.1" y="512" fill="#dcdfe8" textLength="640.9" lengthAdjust="spacingAndGlyphs">machine. Known malware is blocked, and so is any release newer than the</text>
+<text x="48.1" y="536" fill="#dcdfe8" textLength="622.8" lengthAdjust="spacingAndGlyphs">cooldown (7 days by default), so a hijacked release can&#x27;t land in its</text>
+<text x="48.1" y="560" fill="#dcdfe8" textLength="99.3" lengthAdjust="spacingAndGlyphs">first days.</text>
+<text x="48.1" y="608" fill="#dcdfe8" textLength="99.3" lengthAdjust="spacingAndGlyphs">The project</text>
+<text x="156.4" y="608" fill="#7aa2f7" textLength="54.2" lengthAdjust="spacingAndGlyphs">.npmrc</text>
+<text x="219.6" y="608" fill="#dcdfe8" textLength="433.3" lengthAdjust="spacingAndGlyphs">has the registry URL and no secret, so commit it</text>
+<text x="48.1" y="632" fill="#dcdfe8" textLength="297.9" lengthAdjust="spacingAndGlyphs">(teammates add their own token to</text>
+<text x="355.0" y="632" fill="#7aa2f7" textLength="72.2" lengthAdjust="spacingAndGlyphs">~/.npmrc</text>
+<text x="427.2" y="632" fill="#dcdfe8" textLength="171.5" lengthAdjust="spacingAndGlyphs">). Your token is in</text>
+<text x="48.1" y="656" fill="#7aa2f7" textLength="72.2" lengthAdjust="spacingAndGlyphs">~/.npmrc</text>
+<text x="129.3" y="656" fill="#dcdfe8" textLength="297.9" lengthAdjust="spacingAndGlyphs">(mode 600), never in the project.</text>
+<text x="48.1" y="704" fill="#dcdfe8" textLength="117.3" lengthAdjust="spacingAndGlyphs" font-weight="700">Good to know:</text>
+<text x="174.5" y="704" fill="#dcdfe8" textLength="523.5" lengthAdjust="spacingAndGlyphs">I assumed npm because the project has no manifest. Tell me</text>
+<text x="48.1" y="728" fill="#dcdfe8" textLength="270.8" lengthAdjust="spacingAndGlyphs">if you meant pip, Go or NuGet.</text>
+<text x="30.0" y="776" fill="#d97757" textLength="9.0" lengthAdjust="spacingAndGlyphs">✻</text>
+<text x="48.1" y="776" fill="#7d8499" textLength="126.4" lengthAdjust="spacingAndGlyphs">Brewed for 20s</text>
+<rect x="20" y="791" width="860" height="1" fill="#3a3f55"/>
+<text x="30.0" y="824" fill="#dcdfe8" textLength="9.0" lengthAdjust="spacingAndGlyphs" font-weight="700">❯</text>
+<text x="48.1" y="824" fill="#7d8499" textLength="279.8" lengthAdjust="spacingAndGlyphs">Try &quot;install the latest vercel&quot;</text>
+<rect x="20" y="839" width="860" height="1" fill="#3a3f55"/>
+<text x="48.1" y="872" fill="#7d8499" textLength="135.4" lengthAdjust="spacingAndGlyphs">? for shortcuts</text>
+</g></svg>

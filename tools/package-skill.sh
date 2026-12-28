@@ -17,5 +17,5 @@ find "$name" -type f \
 echo "$zip"
 unzip -Z1 "$zip"
 # Refuse to leave a package with anything a reviewer cannot read as text.
-bad="$(unzip -Z1 "$zip" | grep -Ev '\.(md|sh|py|js|json|html)$' || true)"
+bad="$(unzip -Z1 "$zip" | grep -Ev '\.(md|sh|py|js|json|html|svg)$' || true)"
 [ -z "$bad" ] || { echo "unexpected files in the package:" >&2; echo "$bad" >&2; exit 1; }
