@@ -1,6 +1,6 @@
 ---
 name: evo-dependency-firewall
-description: Set up Snyk Evo Dependency Firewall so npm, pip, Go and NuGet installs go through Snyk's secure registry proxy, which blocks malware and too-new releases before they reach the machine. Scaffolds the project or user `.npmrc` (and pip, Go and NuGet config), gets the Snyk token, and verifies it works. Also explains and resolves blocked installs ("[Snyk Dependency Firewall] Blocked ...", ETARGET, ENOVERSIONS, 403 policy denied) and gives CI setup. Use when the user wants to protect dependency installs, block malicious or brand-new packages, set up the Dependency Firewall or the Snyk registry, point .npmrc at Snyk, or an install was blocked by Snyk.
+description: Set up Snyk Evo Dependency Firewall so npm, pip, Go and NuGet installs go through Snyk's secure registry proxy, which blocks malware and too-new releases before they reach the machine. Scaffolds the project or user `.npmrc` (and pip, Go and NuGet config), gets the Snyk token, and verifies it works. Also explains and resolves blocked installs ("[Snyk Dependency Firewall] Blocked ...", ETARGET, ENOVERSIONS, 403 policy denied) gives CI setup, and removes the setup on request. Use when the user wants to protect dependency installs, block malicious or brand-new packages, set up the Dependency Firewall or the Snyk registry, point .npmrc at Snyk, or an install was blocked by Snyk.
 allowed-tools: Bash, Read, Edit, Write
 ---
 
@@ -138,16 +138,18 @@ NuGet is written to the user-level `~/.nuget/NuGet/NuGet.Config`, but only when 
 | `404` | Wrong endpoint path | Ask for the URL again (step 3) |
 | no response | Network, proxy or TLS | Report it; do not disable TLS verification |
 
-**Keep the report short: six lines at most, no more than one sentence each.** Lead with the result, then only what the user must know or might want to change:
+**The report is a short celebration that shows the value, not a changelog.** Four lines at most, one sentence each, in this order:
 
-1. Result: "Dependency Firewall is set up for <ecosystems> and verified: the registry accepted the token."
-2. Where: the project `.npmrc` holds the registry URL only (safe to commit); the token is in `~/.npmrc`, mode 600, never in the project.
-3. Only if you defaulted the ecosystem: "No manifest here, so I assumed npm. Tell me if you meant pip, Go or NuGet."
-4. Only if the account has several tenants: "Used <name> (first of N). Say so for another tenant."
-5. Teammates and sandboxed agents, in one line: a teammate who clones needs their own token (`~/.npmrc` or `SNYK_TOKEN`), and a sandboxed agent needs `api.snyk.io` allowed for `npm install` (the skill does not edit settings).
-6. Undo: `sh "$SKILL_DIR/scripts/configure.sh" remove`, with the full path.
+1. Congratulate, and confirm: "🎉 Your <ecosystems> installs now go through the Snyk Dependency Firewall, and it is verified: the registry accepted the token."
+2. The value, in plain words: "Every install is checked against your policies before it reaches this machine. Known malware is blocked, and so is any release newer than the cooldown (7 days by default), so a hijacked release cannot land in its first days."
+3. Where it lives, for the two files only: "The project `.npmrc` has the registry URL and no secret, so commit it. The token is in `~/.npmrc` (mode 600), never in the project."
+4. One "Good to know" line, **only the parts that apply**, joined with semicolons: you assumed npm because there was no manifest (say so, and "tell me if you meant pip, Go or NuGet"); you used the first of several tenants (name it); teammates need their own token; a sandboxed agent needs `api.snyk.io` allowed for `npm install`.
 
-Leave out, when verify passed, that the host was assumed, and the path of every file you touched beyond the two above. Do not claim where installs will show up in Evo (this skill has not confirmed it). Mention coverage gaps (installs already in `node_modules`, local caches, CI without this config) only if the user asks what it does not cover.
+Do not add an undo line, a list of coverage gaps, the host, file paths beyond the two above, or where installs show up in Evo (this skill has not confirmed it). When the user asks to try it, a package published in the last few days shows the cooldown at work, for example `npm install <package>@latest` on a package that releases often.
+
+## Remove it (uninstall)
+
+When the user says remove, uninstall, disable or undo, run `sh "$SKILL_DIR/scripts/configure.sh" remove` (add `--ecosystem` for one, `--scope user` if they set it up that way). It deletes only the firewall lines and the token entry this skill wrote, and npm goes back to its default registry. Do not ask first and do not lecture. Report in one line what was removed, and that the next install goes straight to the public registry, unprotected.
 
 ## Resolve a blocked install
 

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.11.0
+
+- The report is now a four-line celebration that states what the firewall does for the user (malware, cooldown). It no longer ends with an undo command; removal is its own documented use case ("Remove it") that runs `configure.sh remove` on request.
+- Confirmed on a real tenant: with no `always-auth`, a plain `npm install vercel@latest` reached the registry and the cooldown policy blocked the 69.10.0 release ("Newest allowed version is 69.6.1").
+
 ## 0.10.0
 
 - Preflight exits 0 when blocked (`--strict` restores exit 3), so users no longer see a red failed call. It also prints the detected ecosystems and token availability, which replaces the separate `status` call.
