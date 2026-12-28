@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.10.0
+
+- Preflight exits 0 when blocked (`--strict` restores exit 3), so users no longer see a red failed call. It also prints the detected ecosystems and token availability, which replaces the separate `status` call.
+- When a login is needed and writes are blocked, the CLI install and the login run as one unsandboxed command: one permission prompt, not two.
+- The final report is capped at six short lines. It drops the "host assumed" line when verify passed, says "assumed npm" when no manifest was found, names the tenant only when there are several, and gives the full path for undo. It no longer claims where installs appear in Evo.
+
 ## 0.9.0 (2026-12-27)
 
 - npm: `always-auth=true` is no longer written by default. A real project showed `npm warn Unknown project config "always-auth"` on every npm command, because npm 10+ ignores it (it only mattered to Yarn 1 and npm 6 and older). `--always-auth` adds it on request, and a re-run removes the line an earlier version wrote. Installs through the registry worked with it present; that they work without it is expected from how `_authToken` is scoped, and unverified until a test run.

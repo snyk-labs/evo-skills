@@ -2,7 +2,7 @@
 # One-shot environment check, run BEFORE anything else, so the agent can ask for every permission it needs once
 # instead of finding them one denied command at a time.
 #
-# Usage: preflight.sh [--snyk-bin <path>] [--ecosystem <list|auto>]
+# Usage: preflight.sh [--snyk-bin <path>] [--ecosystem <list|auto>] [--strict]
 #
 # Checks, each printed as "ok:", "note:" or "blocked:":
 #   - the Snyk API host (and the app host for a browser login, and downloads.snyk.io when the CLI must be installed)
@@ -10,14 +10,17 @@
 #   - the files the setup will write are writable: ~/.npmrc, ~/.netrc, pip.conf, the NuGet config, per ecosystem.
 #   - whether the Snyk CLI can start its local login proxy (only when a login may be needed).
 #
-# Last line: "preflight: ready" or "preflight: blocked". Exit 0 ready, 3 blocked.
+# Also prints the project's "detected ecosystems:" and "token:" lines (the same as `configure.sh status`), so one call
+# answers what to set up and whether a login is needed.
+# Last line: "preflight: ready" or "preflight: blocked". Exit 0 either way, because a blocked write is information for
+# the agent and not a failure (a red failed call alarms users). With --strict, exit 3 when blocked.
 # Before the verdict it prints "needs-hosts: ..." and "needs-writes: ..." with exactly what is missing.
 # It writes nothing except empty parent directories and a temporary probe file.
 set -u
 here="$(cd "$(dirname "$0")" && pwd)"
-snyk_bin="${SNYK_BIN:-}"; eco="auto"
+snyk_bin="${SNYK_BIN:-}"; eco="auto"; strict=0
 while [ $# -gt 0 ]; do
-  case "$1" in --snyk-bin) snyk_bin="${2:-}"; shift 2 ;; --ecosystem) eco="${2:-}"; shift 2 ;; *) shift ;; esac
+  case "$1" in --snyk-bin) snyk_bin="${2:-}"; shift 2 ;; --ecosystem) eco="${2:-}"; shift 2 ;; --strict) strict=1; shift ;; *) shift ;; esac
 done
 
 blocked=0; need_hosts=""; need_writes=""
@@ -55,7 +58,9 @@ can_write() { # file
   _p="$_d/.snyk-df-preflight.$$"; { : > "$_p"; } 2>/dev/null || return 1; rm -f "$_p"; return 0
 }
 list="$eco"
-if [ "$eco" = auto ]; then list="$(sh "$here/configure.sh" status 2>/dev/null | sed -n 's/^detected ecosystems: //p')"; fi
+_st="$(sh "$here/configure.sh" status ${snyk_bin:+--snyk-bin "$snyk_bin"} 2>/dev/null </dev/null)"
+if [ "$eco" = auto ]; then list="$(printf '%s\n' "$_st" | sed -n 's/^detected ecosystems: //p')"; fi
+printf '%s\n' "$_st" | grep -E '^(detected ecosystems|token):' | sed 's/^/info:    /'
 case "$list" in none|"") list="npm" ;; esac
 for e in $(printf '%s' "$list" | tr ',' ' '); do
   case "$e" in
@@ -81,4 +86,4 @@ fi
 [ -z "$need_hosts" ] || echo "needs-hosts:$need_hosts"
 [ -z "$need_writes" ] || echo "needs-writes:$need_writes"
 if [ "$blocked" = 0 ]; then echo "preflight: ready"; exit 0; fi
-echo "preflight: blocked"; exit 3
+echo "preflight: blocked"; [ "$strict" = 1 ] && exit 3; exit 0

@@ -157,9 +157,13 @@ check "preflight ready with a token, reachable host and a writable home" '[ $rc 
 if [ "$(id -u)" != 0 ]; then
   mkdir -p "$T/ro" && chmod 555 "$T/ro"
   out="$(HOME="$T/ro" SNYK_TOKEN=$TOK sh "$P" --ecosystem npm,pypi 2>&1 </dev/null)"; rc=$?
-  check "preflight blocked with needs-writes when the home is read-only" '[ $rc = 3 ] && echo "$out" | grep -q "^needs-writes: .*/ro/.npmrc" && echo "$out" | tail -1 | grep -q "preflight: blocked"'
+  check "preflight blocked with needs-writes when the home is read-only (exit 0)" '[ $rc = 0 ] && echo "$out" | grep -q "^needs-writes: .*/ro/.npmrc" && echo "$out" | tail -1 | grep -q "preflight: blocked"'
+  HOME="$T/ro" SNYK_TOKEN=$TOK sh "$P" --ecosystem npm --strict >/dev/null 2>&1 </dev/null; rc=$?
+  check "preflight --strict exits 3 when blocked" '[ $rc = 3 ]'
   chmod 755 "$T/ro"
 fi
+check "preflight prints the detected ecosystems and token lines" 'echo "$out" | grep -q "^info:    token:" && echo "$out" | grep -q "^info:    detected ecosystems:"'
+
 # --- token from the Snyk CLI (the path that broke bash 3.2): a fake snyk that answers `config get api` ---
 cat > "$T/bin/snyk" <<SNYKSTUB
 #!/bin/sh

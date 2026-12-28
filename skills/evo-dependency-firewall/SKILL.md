@@ -23,7 +23,7 @@ Use it when the user wants installs to go through Snyk, wants to block malicious
 
 ## Set up
 
-### 0. Preflight (one command, before anything else)
+### 0. Preflight (one command, before anything else; it also does the lookup)
 
 Agents often run in a sandbox that blocks what this setup needs: the Snyk hosts, writing the token into `~/.npmrc` or `~/.netrc`, and the CLI's local login port. Find out once, instead of one denial at a time:
 
@@ -35,13 +35,15 @@ In auto mode, for a call that runs **inside** the sandbox, pass the Snyk hosts a
 
 **Never combine `allowed_domains` with a call that runs outside the sandbox** (`dangerouslyDisableSandbox`, or an excluded command): the harness rejects it with `allowed_domains applies only to a command that runs in the sandbox`. An unsandboxed call already has full network access, so it needs no host list. Drop the list and run the same command.
 
+It exits 0 even when blocked (a red failed call alarms users), so read the last line, not the exit code. It also prints `info: detected ecosystems:` and `info: token:` (what `configure.sh status` says), so you do not need a separate `status` call unless you pass `--snyk-bin` later.
+
 | Last line | Meaning | What to do |
 |---|---|---|
 | `preflight: ready` | Hosts reachable and the config files writable | Carry on to step 1 |
 | `preflight: blocked` with `needs-hosts:` only | A network allowlist | Re-run with those hosts in `allowed_domains` (auto mode). Otherwise tell the user once which hosts to allow |
 | `preflight: blocked` with `needs-writes:` | The sandbox cannot write the file that has to hold the token | See below |
 
-**When writes are blocked.** `~/.npmrc` and `~/.netrc` hold credentials, so the skill never asks anyone to allowlist them and never edits the agent's settings. Do **not** ask the user in chat first, and do not show a menu: the agent's own permission prompt is the approval, and a chat question in front of it only doubles the asks. Say one line ("Storing the token in ~/.npmrc needs to run outside the sandbox, so you will get a permission prompt for it"), then run the skill's own scripts (`auth-headless.sh` when a login is needed, then `configure.sh`) with the sandbox disabled for that call, one at a time. Running the login there also fixes a CLI that cannot open its local port. Skip the login call when a token is already available: `configure.sh` is then the only call that needs it.
+**When writes are blocked.** `~/.npmrc` and `~/.netrc` hold credentials, so the skill never asks anyone to allowlist them and never edits the agent's settings. Do **not** ask the user in chat first, and do not show a menu: the agent's own permission prompt is the approval, and a chat question in front of it only doubles the asks. Say one line ("Storing the token in ~/.npmrc needs to run outside the sandbox, so you will get a permission prompt for it"), then run the skill's own scripts (`auth-headless.sh` when a login is needed, then `configure.sh`) with the sandbox disabled for that call, one at a time. Running the login there also fixes a CLI that cannot open its local port. Skip the login call when a token is already available: `configure.sh` is then the only call that needs it. When a login is needed, put the CLI install and the login in **one** unsandboxed background command, so there is one prompt and not two: `SNYK_BIN="$(sh "$SKILL_DIR/scripts/install-snyk-cli.sh")" && sh "$SKILL_DIR/scripts/auth-headless.sh" "$SNYK_BIN"`.
 
 If the user denies the prompt, do not rebuild the commands from smaller steps or look for another route. Give them the command to run themselves (`! sh "$SKILL_DIR/scripts/configure.sh" apply ...`), or the route that writes only inside the project: `SNYK_TOKEN` plus `--token-ref env`. Details: [references/PERMISSIONS.md](references/PERMISSIONS.md).
 
@@ -56,7 +58,7 @@ Do not ask which package manager. Work it out, in this order, and stop at the fi
 
 A project that uses an unsupported ecosystem (Maven, Gradle, Cargo, RubyGems) gets a plain "the firewall does not cover this yet" and no menu.
 
-Then look:
+Preflight already printed the detected ecosystems. To look again (or if you skipped it):
 
 ```bash
 sh "$SKILL_DIR/scripts/configure.sh" status
@@ -136,11 +138,16 @@ NuGet is written to the user-level `~/.nuget/NuGet/NuGet.Config`, but only when 
 | `404` | Wrong endpoint path | Ask for the URL again (step 3) |
 | no response | Network, proxy or TLS | Report it; do not disable TLS verification |
 
-Finish with these lines: what was configured and where (file paths), that the token is stored only in the user file (or read from `SNYK_TOKEN`), and that new installs now appear in Evo under Application Supply Chain > Install requests. Say plainly what the firewall does not cover: installs that already sit in `node_modules`, local caches, virtual environments, and any machine or CI job that does not have this config. Lockfile installs with Yarn 1 or `uv sync --frozen` skip the registry.
+**Keep the report short: six lines at most, no more than one sentence each.** Lead with the result, then only what the user must know or might want to change:
 
-If the user works in a sandboxed agent, add one line: the project's installs now go to `api.snyk.io` (or their regional host), so a sandbox that does not allow it blocks `npm install` until the host is named in that call's `allowed_domains`. To stop that for good they can add the host to their own sandbox network settings (their decision, the skill does not edit settings).
+1. Result: "Dependency Firewall is set up for <ecosystems> and verified: the registry accepted the token."
+2. Where: the project `.npmrc` holds the registry URL only (safe to commit); the token is in `~/.npmrc`, mode 600, never in the project.
+3. Only if you defaulted the ecosystem: "No manifest here, so I assumed npm. Tell me if you meant pip, Go or NuGet."
+4. Only if the account has several tenants: "Used <name> (first of N). Say so for another tenant."
+5. Teammates and sandboxed agents, in one line: a teammate who clones needs their own token (`~/.npmrc` or `SNYK_TOKEN`), and a sandboxed agent needs `api.snyk.io` allowed for `npm install` (the skill does not edit settings).
+6. Undo: `sh "$SKILL_DIR/scripts/configure.sh" remove`, with the full path.
 
-To undo it: `configure.sh remove` (npm falls back to its default registry).
+Leave out, when verify passed, that the host was assumed, and the path of every file you touched beyond the two above. Do not claim where installs will show up in Evo (this skill has not confirmed it). Mention coverage gaps (installs already in `node_modules`, local caches, CI without this config) only if the user asks what it does not cover.
 
 ## Resolve a blocked install
 

@@ -12,7 +12,7 @@ A skill cannot grant itself access, and this one never edits the agent's setting
 | The token file can be written: `~/.npmrc` (npm), `~/.netrc` (pip, Go), `~/.nuget/NuGet/NuGet.Config` (NuGet) | The token has to be stored somewhere outside the project |
 | The Snyk CLI can open a local port | Only a note: `snyk auth` needs one. `SNYK_TOKEN` avoids it |
 
-It prints `needs-hosts:` and `needs-writes:` with what is missing and ends with `preflight: ready` or `preflight: blocked`.
+It prints `needs-hosts:` and `needs-writes:` with what is missing and ends with `preflight: ready` or `preflight: blocked`. It exits 0 either way (a blocked write is information, and a failed call looks like an error to the user); `--strict` exits 3 when blocked. It also prints the detected ecosystems and whether a token is available.
 
 ## What to do about each
 
