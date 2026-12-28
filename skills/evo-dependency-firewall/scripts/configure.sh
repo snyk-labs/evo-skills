@@ -177,14 +177,11 @@ resolve_token() {
 # ---- file edits --------------------------------------------------------------------------------------------------
 refused() { log "blocked: cannot write $1 (read-only home or sandbox). Do not retry another way: tell the user what to run or grant."; exit 3; }
 
-backup_once() { [ -f "$1" ] && [ ! -e "$1.snyk-df-backup" ] && cp -p "$1" "$1.snyk-df-backup" 2>/dev/null; return 0; }
-
 # replace_line <file> <prefix> <newline|-> <mode>: drop lines starting with <prefix>, then append <newline> (unless "-").
 replace_line() {
   _f="$1"; _p="$2"; _n="$3"; _m="$4"
   [ "$dry" = 1 ] && { echo "  would edit $_f"; return 0; }
   mkdir -p "$(dirname "$_f")" 2>/dev/null || refused "$_f"
-  backup_once "$_f"
   _t="$_f.snyk-df.$$"
   { [ -f "$_f" ] && awk -v p="$_p" 'index($0,p)!=1' "$_f" || :; [ "$_n" = "-" ] || printf '%s\n' "$_n"; } > "$_t" 2>/dev/null || { rm -f "$_t"; refused "$_f"; }
   chmod "$_m" "$_t" 2>/dev/null
@@ -193,7 +190,6 @@ replace_line() {
 
 netrc_set() { # host token
   [ "$dry" = 1 ] && { echo "  would edit $netrc (machine $1)"; return 0; }
-  backup_once "$netrc"
   _t="$netrc.snyk-df.$$"
   { [ -f "$netrc" ] && awk -v m="# snyk-dependency-firewall $1" '$0==m {skip=3; next} skip>0 {skip--; next} {print}' "$netrc" || :
     printf '# snyk-dependency-firewall %s\nmachine %s\nlogin snyk\npassword %s\n' "$1" "$1" "$2"; } > "$_t" 2>/dev/null || { rm -f "$_t"; refused "$netrc"; }
@@ -211,7 +207,6 @@ netrc_unset() {
 pip_set() { # url
   [ "$dry" = 1 ] && { echo "  would edit $pipconf"; return 0; }
   mkdir -p "$(dirname "$pipconf")" 2>/dev/null || refused "$pipconf"
-  backup_once "$pipconf"
   _t="$pipconf.snyk-df.$$"
   { [ -f "$pipconf" ] && cat "$pipconf" || :; } | awk -v url="$1" '
     /^[ \t]*index-url[ \t]*=/ { if (!done) { print "index-url = " url; done=1 } ; next }
@@ -383,7 +378,7 @@ case "$cmd" in
     if command -v go >/dev/null 2>&1; then
       case "$(go env GOPROXY 2>/dev/null)" in */hidden/tenants/*) [ "$dry" = 1 ] || { go env -u GOPROXY && echo "reset GOPROXY"; } ;; esac
     fi
-    echo "done. Backups, if any, are next to each file as *.snyk-df-backup."
+    echo "done."
     exit 0 ;;
 
   *) log "usage: configure.sh <status|apply|verify|remove> [options]"; exit 1 ;;

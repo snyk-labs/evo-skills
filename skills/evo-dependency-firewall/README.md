@@ -30,7 +30,7 @@ Malicious and compromised packages are published every week, and a newly publish
 
 | What you want | What the skill does |
 |---|---|
-| **No hand-editing config** | Writes `.npmrc` (project or user), `pip.conf`, `GOPROXY` and a user `NuGet.Config` for you, keeps one backup of each file it touches, and replaces its own lines on a re-run instead of duplicating them. |
+| **No hand-editing config** | Writes `.npmrc` (project or user), `pip.conf`, `GOPROXY` and a user `NuGet.Config` for you, edits only its own lines, leaves no backup files in your project, and replaces rather than duplicates them on a re-run. |
 | **No token handling** | Uses `SNYK_TOKEN` if set, then a token the Snyk CLI already stores, and only then signs the CLI in with one login link. The token goes only into a mode-600 file in your home, never into the project, a command line or the chat. |
 | **No tenant lookup** | Finds your tenant ID from `SNYK_TENANT_ID`, or from the Snyk tenants API with your token. If that fails, paste any one registry URL from Evo and the skill builds the rest. |
 | **A checked result** | Sends a request through the registry with your token and reports `ok`, `401`, `403`, `404` or no response, each with what to do. |

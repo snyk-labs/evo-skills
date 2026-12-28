@@ -120,7 +120,7 @@ sh "$SKILL_DIR/scripts/configure.sh" apply --snyk-bin "$SNYK_BIN" --dry-run
 sh "$SKILL_DIR/scripts/configure.sh" apply --snyk-bin "$SNYK_BIN"      # add --endpoint '<url>' only if step 3 needed it
 ```
 
-`--ecosystem npm,pypi,go` overrides the detection. The script backs up each file it changes once, as `<file>.snyk-df-backup`, and re-running it replaces its own lines instead of adding duplicates.
+`--ecosystem npm,pypi,go` overrides the detection. The script touches only its own lines and leaves the rest of each file alone, writes no backup files, and re-running it replaces its own lines instead of adding duplicates.
 
 Exit codes tell you what is missing: `4` no ecosystem found (go back to step 1, and pass `--ecosystem` with what you inferred), `6` endpoint, `7` token, `3` a write was refused. On `3` (a read-only home or an agent sandbox) do not look for another way in: say which file could not be written and give the user the exact command to run themselves, or use `--token-ref env` (npm only), which writes `${SNYK_TOKEN}` instead of the token so the project file needs no home access. With `--token-ref env`, npm fails to read its config whenever `SNYK_TOKEN` is unset, so use it for CI.
 

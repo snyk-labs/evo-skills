@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.12.0
+
+- No more `<file>.snyk-df-backup` files. They were redundant: the script edits only its own lines, so nothing of yours is overwritten, and on a fresh project the "backup" was a copy of the skill's own output (the file is edited twice per run, and the second edit backed up the first). Earlier runs may have left `.npmrc.snyk-df-backup` in a project; it is safe to delete.
+
 ## 0.11.2
 
 - README: add a terminal mock-up (`assets/readme-demo.svg`) of the setup run, in the same style as the Code Scanning Agent skill.

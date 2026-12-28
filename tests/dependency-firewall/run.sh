@@ -61,7 +61,7 @@ check "status never prints the token" '! echo "$out" | grep -q "$TOK"'
 
 printf 'always-auth=false\nregistry=https://old.example/\n' > "$HOME/.npmrc"
 SNYK_DF_ENDPOINT=$EP SNYK_TOKEN=$TOK sh "$S" apply --scope user >/dev/null 2>&1
-check "user scope replaces an old registry line, keeps others, makes a backup" 'grep -q "^always-auth=false" "$HOME/.npmrc" && ! grep -q "^always-auth=true" "$HOME/.npmrc" && [ "$(grep -c "^registry=" "$HOME/.npmrc")" = 1 ] && grep -q "registry=$EP" "$HOME/.npmrc" && [ -f "$HOME/.npmrc.snyk-df-backup" ]'
+check "user scope replaces an old registry line, keeps others, makes no backup file" 'grep -q "^always-auth=false" "$HOME/.npmrc" && ! grep -q "^always-auth=true" "$HOME/.npmrc" && [ "$(grep -c "^registry=" "$HOME/.npmrc")" = 1 ] && grep -q "registry=$EP" "$HOME/.npmrc" && [ ! -e "$HOME/.npmrc.snyk-df-backup" ]'
 
 rm -f .npmrc "$HOME/.npmrc"
 SNYK_DF_ENDPOINT=$EP SNYK_TOKEN=$TOK sh "$S" apply --scope project --token-ref env --no-verify >/dev/null 2>&1
@@ -150,6 +150,7 @@ rm -f ./*
 check "empty dir: status says none" 'sh "$S" status 2>&1 | grep -q "detected ecosystems: none\$"'
 check "empty dir -> exit 4 NEEDS ecosystem" 'SNYK_DF_ENDPOINT=$EP SNYK_TOKEN=$TOK sh "$S" apply --scope user >/dev/null 2>&1; [ $? = 4 ]'
 cd "$T/proj" || exit 1
+check "a fresh project apply leaves no backup file" '[ -z "$(ls -A | grep snyk-df-backup)" ]'
 # --- preflight ---
 P="$root/skills/evo-dependency-firewall/scripts/preflight.sh"
 out="$(SNYK_TOKEN=$TOK sh "$P" --ecosystem npm 2>&1 </dev/null)"; rc=$?
